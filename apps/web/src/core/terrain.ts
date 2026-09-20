@@ -1,7 +1,7 @@
 import clipping, { type MultiPolygon, type Ring } from 'polygon-clipping';
 import type { TerrainIsland, TerrainMaterial, TerrainRegion, Point } from '@catcatcat/shared';
 import { circularCoast, coastSamples, defaultCoast } from './coastSettings';
-import { DEFAULT_ISLAND_SHAPE } from './mapData';
+import { DEFAULT_ISLAND_SHAPE, TERRAIN_BOUNDS } from './mapData';
 import { pointInPolygon } from './islandShape';
 import type { BezierKnot } from './bezier';
 import type { TownLayout } from './townLayout';
@@ -13,6 +13,12 @@ export const MATERIALS = {
   snow: { name: '雪地', color: '#eef5fb', tones: ['#ffffff', '#dae8f7', '#ccdef1'] },
 };
 export const knotsOf = (island: TerrainIsland): BezierKnot[] => island.knots.map(k => ({ ...k, smooth: k.smooth !== false }));
+export function terrainPaintBounds(islands?: TerrainIsland[]) {
+  if(!islands?.length)return TERRAIN_BOUNDS;
+  const points=islands.flatMap(i=>coastSamples(knotsOf(i)));
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  return {x:Math.min(...xs)-40,y:Math.min(...ys)-40,right:Math.max(...xs)+40,bottom:Math.max(...ys)+40};
+}
 export function resolveIslands(layout: Pick<TownLayout, 'coast' | 'islands'>): TerrainIsland[] {
   return layout.islands ?? [{ uid: 'legacy-island', name: '岛屿 1', material: 'grass',
     knots: (layout.coast ?? defaultCoast(DEFAULT_ISLAND_SHAPE)).knots, regions: [] }];

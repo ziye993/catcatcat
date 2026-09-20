@@ -22,6 +22,7 @@ import {
 import { coreToRoom, roomLenToCore, roomToCore } from './playCoords';
 import { applyCoastToIsland } from '../core/mapData';
 import { TerrainPaint } from '../core/TerrainPaint';
+import { terrainPaintBounds, resolveIslands } from '../core/terrain';
 import { layoutHasBakedTownArt } from '../core/townLayout';
 import { FishIcon } from './FishIcon';
 import styles from './CorePlayCanvas.module.css';
@@ -332,7 +333,7 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
         })}
       </>,
     );
-    const b = TERRAIN_BOUNDS;
+    const b = terrainPaintBounds(resolveIslands(layout));
     const bw = b.right - b.x;
     const bh = b.bottom - b.y;
     const base = renderToStaticMarkup(

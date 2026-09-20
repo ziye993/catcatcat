@@ -6,6 +6,29 @@ import { cloneLayout, layoutFinish, layoutSpawns, parseTownLayout, type TownLayo
 import { circularCoast } from '../src/core/coastSettings';
 import { buildTerrainMeshes } from '../src/core/terrainMesh';
 import { referenceTerrain } from './referenceTerrain';
+import {seaBounds} from '../src/core/coastSettings';
+import {NullEngine} from '@babylonjs/core/Engines/nullEngine';
+import {Scene} from '@babylonjs/core/scene';
+import {createOcean} from '../src/core/ocean';
+
+test('sea dimensions update live and finite sea disables the infinite background',()=>{
+  const engine=new NullEngine(),scene=new Scene(engine),ocean=createOcean(scene);
+  const settings={autoSea:false,infiniteSea:false,seaWidth:8000,seaHeight:4000};
+  ocean.setSettings(settings,[]);
+  const water=scene.getMeshByName('ocean-water')!;
+  assert.equal(water.scaling.x,80);assert.equal(water.scaling.z,40);
+  assert.equal(scene.getMeshByName('ocean-horizon')!.isEnabled(),false);
+  ocean.setSettings({...settings,infiniteSea:true},[]);
+  assert.equal(scene.getMeshByName('ocean-horizon')!.isEnabled(),true);
+  ocean.setSettings({...settings,seaWidth:6000,seaHeight:3000},[]);
+  assert.equal(water.scaling.x,60);assert.equal(water.scaling.z,30);
+  scene.dispose();engine.dispose();
+});
+test('automatic sea bounds include islands outside the former fixed rectangle',()=>{
+  const bounds=seaBounds(undefined,[[{x:-3000,y:-2000},{x:7000,y:5000}]]);
+  assert(bounds.x< -3000&&bounds.y< -2000);
+  assert(bounds.x+bounds.width>7000&&bounds.y+bounds.height>5000);
+});
 import clipping, {type MultiPolygon} from 'polygon-clipping';
 import {partitionIsland, findSharedBoundary, pullBoundary, islandPolygon} from '../src/core/terrain';
 

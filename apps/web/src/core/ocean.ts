@@ -6,12 +6,12 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import type { Scene } from '@babylonjs/core/scene';
 import { ISLAND, ISLAND_SHAPE, MAP_HEIGHT, MAP_WIDTH } from './mapData';
-import { readCoast, fittedSea } from './coastSettings';
+import { readCoast, fittedSea, seaBounds } from './coastSettings';
 
 export function createOcean(scene: Scene) {
   const settings=readCoast();
   const fitted=settings?.autoSea ? fittedSea(settings.knots) : null;
-  const infinite=!fitted&&settings?.infiniteSea!==false;
+  let infinite=!fitted&&settings?.infiniteSea!==false;
   const sea = CreateGround('ocean-water', {width:1,height:1}, scene);
   sea.scaling.x=(settings?.seaWidth??MAP_WIDTH)/100;sea.scaling.z=(settings?.seaHeight??MAP_HEIGHT)/100;
   if(fitted){sea.scaling.x=fitted.width/100;sea.scaling.z=fitted.height/100;sea.position.x=(fitted.cx-MAP_WIDTH/2)/100;sea.position.z=(MAP_HEIGHT/2-fitted.cy)/100;}
@@ -83,5 +83,13 @@ export function createOcean(scene: Scene) {
     }
   };
   update.setCoasts=setCoasts;
+  update.setSettings=(value: Parameters<typeof seaBounds>[0],rings: {x:number;y:number}[][])=>{
+    const bounds=seaBounds(value,rings);
+    infinite=value?.autoSea===false&&value.infiniteSea;
+    horizon.setEnabled(infinite);
+    sea.scaling.x=bounds.width/100;sea.scaling.z=bounds.height/100;
+    sea.position.x=(bounds.x+bounds.width/2-MAP_WIDTH/2)/100;
+    sea.position.z=(MAP_HEIGHT/2-bounds.y-bounds.height/2)/100;
+  };
   return update;
 }

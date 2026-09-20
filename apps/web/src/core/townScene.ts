@@ -214,7 +214,11 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
     offscreen.height = textureHeight;
     const ctx = offscreen.getContext("2d");
     if (!ctx) return;
-    void Canvg.from(ctx, svg, { ignoreClear: true }).then(async (renderer) => {
+    const documentSvg=new DOMParser().parseFromString(svg,'image/svg+xml');
+    documentSvg.documentElement.setAttribute('width',String(textureWidth));
+    documentSvg.documentElement.setAttribute('height',String(textureHeight));
+    documentSvg.documentElement.setAttribute('preserveAspectRatio','none');
+    void Canvg.from(ctx, new XMLSerializer().serializeToString(documentSvg), { ignoreClear: true }).then(async (renderer) => {
       await renderer.render();
       if (disposed || version !== paintVersion) return;
       const dest = texture.getContext();
@@ -250,6 +254,7 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
       updateOcean.setCoasts(terrainRings);
       terrainKey=key;
     }
+    updateOcean.setSettings(layout.coast,terrainRings);
     buildings.forEach(m => m.dispose()); buildings = []; billboards = [];
     for (const sprite of layout.sprites) {
       const box = spriteBox(sprite);

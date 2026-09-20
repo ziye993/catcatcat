@@ -4,6 +4,18 @@ import { closedCurvePath, pointInPolygon, type IslandShape } from './islandShape
 export const COAST_KEY = 'cat-core-coast-bezier-v1';
 export const COAST_KNOT_LIMIT = 80;
 export type CoastSettings = { knots: BezierKnot[]; infiniteSea: boolean; seaWidth: number; seaHeight: number; autoSea?: boolean };
+export function seaBounds(settings: {autoSea?:boolean;infiniteSea:boolean;seaWidth:number;seaHeight:number}|undefined, rings: {x:number;y:number}[][]) {
+  const points=rings.flat();
+  if(settings?.autoSea!==false&&points.length) {
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const width=Math.max(100,(right-left)*1.5),height=Math.max(100,(bottom-top)*1.5);
+    return {x:(left+right-width)/2,y:(top+bottom-height)/2,width,height};
+  }
+  const width=Math.max(100,Math.min(100000,settings?.seaWidth||2560));
+  const height=Math.max(100,Math.min(100000,settings?.seaHeight||1440));
+  return {x:1280-width/2,y:720-height/2,width,height};
+}
 
 /** Closed cubic circle: handle length = r · (4/3) · tan(π / 2n). */
 export function circularCoast(cx: number, cy: number, radius: number, count = 16): CoastSettings {

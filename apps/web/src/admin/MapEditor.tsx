@@ -29,7 +29,7 @@ import { applyCoastToIsland, DEFAULT_ISLAND_SHAPE, ISLAND_SHAPE, MAP_HEIGHT, MAP
 import { RiverBezierEditor } from '../core/RiverBezierEditor';
 import { TerrainEditor } from './TerrainEditor';
 import { TerrainPaint } from '../core/TerrainPaint';
-import { knotsOf, resolveIslands } from '../core/terrain';
+import { knotsOf, resolveIslands, terrainPaintBounds } from '../core/terrain';
 import {
   InlinePieceContour,
   defaultPieceContour,
@@ -680,7 +680,8 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
         return;
       }
       const factor = event.deltaY < 0 ? 1.08 : 0.92;
-      const nextWidth = Math.max(28, Math.min(720, sprite.width * factor));
+      const nextWidth = Math.max(8, Math.min(10000, sprite.width * factor));
+      pushUndo(layout);
       setLayout({
         ...layout,
         sprites: layout.sprites.map((item) =>
@@ -752,7 +753,9 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
 
   function setSpriteWidth(width: number) {
     if (!selected || selected.kind !== 'sprite') return;
-    const nextWidth = Math.max(28, Math.min(720, width));
+    if(!Number.isFinite(width))return;
+    const nextWidth = Math.max(8, Math.min(10000, width));
+    pushUndo(layout);
     setLayout({
       ...layout,
       sprites: layout.sprites.map((item) =>
@@ -844,7 +847,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
   }, [selected?.uid]);
 
   const worldPaint = useMemo(() => {
-    const bounds = TERRAIN_BOUNDS;
+    const bounds = terrainPaintBounds(resolveIslands(layout));
     const width = bounds.right - bounds.x;
     const height = bounds.bottom - bounds.y;
     return renderToStaticMarkup(
@@ -1085,6 +1088,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
   }
 
   function patchCoast(patch: Partial<NonNullable<TownLayout['coast']>>) {
+    pushUndo(layout);
     setLayout((current) => {
       const base = current.coast ?? defaultCoast(DEFAULT_ISLAND_SHAPE);
       const next = { ...base, ...patch };
@@ -1293,6 +1297,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
           {canvasTab === 'coast' ? (
             <div className="arrange-canvas">
               <TerrainEditor
+                onSeaChange={patchCoast}
                 layout={layout}
                 onCommit={(islands) => { pushUndo(layout); setLayout({ ...layout, islands }); }}
                 undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo}
@@ -1490,8 +1495,8 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
                   <input
                     className="arrange-field-input"
                     type="number"
-                    min={28}
-                    max={720}
+                    min={8}
+                    max={10000}
                     value={Math.round(selectedSprite.width)}
                     onChange={(e) => setSpriteWidth(Number(e.target.value))}
                   />
@@ -1501,8 +1506,8 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
                   <input
                     className="arrange-field-input"
                     type="number"
-                    min={28}
-                    max={720}
+                    min={8}
+                    max={10000}
                     value={Math.round(selectedSize?.height ?? selectedSprite.width)}
                     onChange={(e) => {
                       const height = Number(e.target.value);
@@ -1513,6 +1518,12 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
                   />
                 </label>
               </div>
+              <div className="arrange-prop-row">
+                <span className="arrange-prop-label">建筑等比缩放</span>
+                <button type="button" onClick={()=>setSpriteWidth(selectedSprite.width*.8)}>缩小 20%</button>
+                <button type="button" onClick={()=>setSpriteWidth(selectedSprite.width*1.2)}>放大 20%</button>
+              </div>
+              <p>当前建筑宽 {Math.round(selectedSprite.width)} px · Alt＋滚轮缩放建筑；普通滚轮缩放视野</p>
               <div className="arrange-prop-row">
                 <span className="arrange-prop-label">图层层级</span>
                 <div className="arrange-row">

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Point } from '@catcatcat/shared';
-import { MAP_WIDTH, MAP_HEIGHT } from '../core/mapData';
-import { coastPath, coastSamples, coastError } from '../core/coastSettings';
+import { coastPath, coastSamples, coastError, seaBounds } from '../core/coastSettings';
 import { moveAnchor, moveHandle, insertOnLongest } from '../core/bezier';
 import { TerrainPaint } from '../core/TerrainPaint';
 import { TownSpritesLayer } from '../core/TownMapArt';
@@ -16,10 +15,10 @@ type Selection = { island: string; region?: string } | null;
 type Node = { knot: number; handle?: 'in' | 'out' };
 type Drag = { pointer: number; start: Point; last: Point; before: TerrainIsland[]; selection: Selection;
   mode: Tool; node?: Node; boundary?: SharedBoundary; changed: boolean; view: {x:number;y:number;w:number;h:number} };
-const initialView = { x:-80, y:-80, w:MAP_WIDTH+160, h:MAP_HEIGHT+160 };
 
-export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }: {
+export function TerrainEditor({ layout, onCommit, onSeaChange, undo, redo, canUndo, canRedo }: {
   layout: TownLayout; onCommit: (islands: TerrainIsland[]) => void;
+  onSeaChange: (patch: Partial<NonNullable<TownLayout['coast']>>) => void;
   undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean;
 }) {
   const [islands,setIslands]=useState(()=>resolveIslands(layout).map(partitionIsland));
@@ -32,7 +31,14 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
   const [showBuildings,setShowBuildings]=useState(true);
   const [cursor,setCursor]=useState<Point|null>(null);
   const [message,setMessage]=useState('按住两种地基的交界处拖动，两侧区域会同步扩大或缩小。');
-  const [view,setView]=useState(initialView);
+  const sea=seaBounds(layout.coast,islands.map(i=>coastSamples(knotsOf(i))));
+  const fitView=()=>{
+    const points=islands.flatMap(i=>coastSamples(knotsOf(i)));
+    const left=Math.min(sea.x,...points.map(p=>p.x)),top=Math.min(sea.y,...points.map(p=>p.y));
+    const right=Math.max(sea.x+sea.width,...points.map(p=>p.x)),bottom=Math.max(sea.y+sea.height,...points.map(p=>p.y));
+    return {x:left-80,y:top-80,w:right-left+160,h:bottom-top+160};
+  };
+  const [view,setView]=useState(fitView);
   const [activeNode,setActiveNode]=useState<Node|null>(null);
   const svg=useRef<SVGSVGElement>(null);
   const drag=useRef<Drag|null>(null);
@@ -61,7 +67,7 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
       e.preventDefault();
       const p=toPoint(e);
       setView(v=>{
-        const width=Math.max(320,Math.min(MAP_WIDTH*4,v.w*Math.exp(e.deltaY*.001)));
+        const width=Math.max(100,Math.min(200000,v.w*Math.exp(e.deltaY*.001)));
         const factor=width/v.w;
         return {x:p.x-(p.x-v.x)*factor,y:p.y-(p.y-v.y)*factor,w:width,h:v.h*factor};
       });
@@ -107,7 +113,6 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
       sel={island:island.uid,region:boundary.region};setSelection(sel);
     } else if(mode==='island') {
       if(islands.length>=64){setMessage('最多支持 64 座岛屿。');return;}
-      if(p.x<32||p.y<32||p.x>MAP_WIDTH-32||p.y>MAP_HEIGHT-32){setMessage('请在地图边界内新增岛屿。');return;}
       const island=newIsland(p.x,p.y,32,`岛屿 ${islands.length+1}`);
       sel={island:island.uid};update([...before,island]);setSelection(sel);
     } else if(mode==='paint'||mode==='erase') {
@@ -144,7 +149,7 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
       catch {setMessage('此处边界过于复杂，请缩小拖动幅度后重试。');return;}
       d.last=p;
     } else if(d.mode==='island') {
-      const r=Math.max(32,Math.min(Math.hypot(p.x-d.start.x,p.y-d.start.y),d.start.x,d.start.y,MAP_WIDTH-d.start.x,MAP_HEIGHT-d.start.y));
+      const r=Math.max(32,Math.min(40000,Math.hypot(p.x-d.start.x,p.y-d.start.y)));
       update(patch(sel.island,i=>({...i,knots:newIsland(d.start.x,d.start.y,r,i.name).knots})));
     } else if(d.mode==='paint'||d.mode==='erase') {
       if(Math.hypot(p.x-d.last.x,p.y-d.last.y)<Math.max(2,radius*.12))return;
@@ -176,7 +181,7 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
   function validate(next:TerrainIsland[]) {
     for(const i of next){
       const pts=coastSamples(knotsOf(i));
-      if(pts.some(p=>p.x<0||p.y<0||p.x>MAP_WIDTH||p.y>MAP_HEIGHT))return '岛屿需留在地图边界内，本次调整已还原。';
+      if(pts.some(p=>Math.abs(p.x)>=90000||Math.abs(p.y)>=90000))return '超出可编辑坐标范围，本次调整已还原。';
       const error=coastError(knotsOf(i),1000);if(error)return error+' 本次调整已还原。';
       for(const r of i.regions)for(const poly of r.polygons)for(const ring of poly){
         // Reject crossing edges after manual node edits instead of silently changing a cut-out.
@@ -217,6 +222,9 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
   return <div className="terrain-editor">
     <aside className="terrain-tools">
       <h2>地基编辑</h2><p>岛屿与黄绿白陆地区块</p>
+      <label>海面宽（px）<input type="number" min="100" max="100000" value={Math.round(sea.width)} onChange={e=>onSeaChange({autoSea:false,infiniteSea:false,seaWidth:Math.max(100,Number(e.target.value)),seaHeight:sea.height})}/></label>
+      <label>海面高（px）<input type="number" min="100" max="100000" value={Math.round(sea.height)} onChange={e=>onSeaChange({autoSea:false,infiniteSea:false,seaHeight:Math.max(100,Number(e.target.value)),seaWidth:sea.width})}/></label>
+      <button onClick={()=>onSeaChange({autoSea:true})}>海面自动包围所有岛屿</button>
       <div className="terrain-tool-grid">{([
         ['boundary','推拉边界'],['select','选择 / 移动岛屿'],['island','＋ 新增岛屿'],['paint','画笔 / 新增区块'],['erase','局部橡皮擦'],['contour','岛屿轮廓节点'],['pan','平移视图'],
       ] as [Tool,string][]).map(([id,label])=><button key={id} aria-pressed={tool===id} onClick={()=>{setTool(id);setActiveNode(null);setMessage('');if(id==='contour')setSelection(s=>s?{island:s.island}:s);}}>{label}</button>)}</div>
@@ -238,9 +246,10 @@ export function TerrainEditor({ layout, onCommit, undo, redo, canUndo, canRedo }
       </div>}
     </aside>
     <div className="terrain-viewport">
-      <div className="terrain-viewbar"><button disabled={!canUndo} onClick={undo}>撤销</button><button disabled={!canRedo} onClick={redo}>重做</button><button onClick={()=>setView(initialView)}>适应地图</button><button onClick={()=>setView(v=>({...v,x:v.x+v.w*.1,y:v.y+v.h*.1,w:v.w*.8,h:v.h*.8}))}>＋</button><button onClick={()=>setView(v=>({...v,x:v.x-v.w*.125,y:v.y-v.h*.125,w:v.w*1.25,h:v.h*1.25}))}>−</button><label><input type="checkbox" checked={showBuildings} onChange={e=>setShowBuildings(e.target.checked)}/>显示建筑参考</label></div>
+      <div className="terrain-viewbar"><button disabled={!canUndo} onClick={undo}>撤销</button><button disabled={!canRedo} onClick={redo}>重做</button><button onClick={()=>setView(fitView())}>适应地图</button><button onClick={()=>setView(v=>({...v,x:v.x+v.w*.1,y:v.y+v.h*.1,w:v.w*.8,h:v.h*.8}))}>＋</button><button onClick={()=>setView(v=>({...v,x:v.x-v.w*.125,y:v.y-v.h*.125,w:v.w*1.25,h:v.h*1.25}))}>−</button><label><input type="checkbox" checked={showBuildings} onChange={e=>setShowBuildings(e.target.checked)}/>显示建筑参考</label></div>
       <svg ref={svg} role="application" aria-label="地基编辑画布" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>begin(e)} onPointerMove={move} onPointerUp={e=>end(e)} onPointerCancel={e=>end(e,true)} onPointerLeave={()=>{if(!drag.current)setCursor(null);}}>
-        <rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} fill="#b6d7df" stroke="#6a929d" strokeDasharray="12 10" strokeWidth="2"/>
+        <rect x={sea.x} y={sea.y} width={sea.width} height={sea.height} fill="#b6d7df" stroke="#6a929d" strokeDasharray="12 10" strokeWidth="2"/>
+        <text x={view.x+20} y={view.y+30*view.w/1000} fontSize={14*view.w/1000} fill="#365969" pointerEvents="none">海面 {Math.round(sea.width)} × {Math.round(sea.height)} px · 海面边框不限制岛屿大小</text>
         <TerrainPaint islands={islands} prefix="edit-terrain"><TownSpritesLayer sprites={layout.sprites} pieces="only"/></TerrainPaint>
         {showBuildings&&<g opacity=".45" pointerEvents="none"><TownSpritesLayer sprites={layout.sprites} pieces="skip"/></g>}
         {selected&&<path pointerEvents="none" d={region?polygonPath(region.polygons):coastPath(knotsOf(selected))} fill="none" stroke="#a64c26" strokeWidth={stroke*2} strokeDasharray={`${stroke*6} ${stroke*4}`}/>}
