@@ -1,27 +1,22 @@
 import { coastPath } from './coastSettings';
 import type { ReactNode } from 'react';
 import { MATERIALS, knotsOf, polygonPath, type TerrainIsland, type TerrainMaterial } from './terrain';
+import { TERRAIN_CONTOURS } from './terrainContours';
 
-/** Stable painterly patches shared by the top-down editor and the 3D ground texture. */
+const CONTOUR_COLORS: Record<TerrainMaterial, string[]> = {
+  grass: ['#a3cd59', '#8dc05c', '#77b363'],
+  sand: ['#ffd17c', '#f8c16b', '#edb45f'],
+  snow: ['#e5eef8', '#d7e5f4', '#c9dcee'],
+};
+
+/** Broad nested colour bands shared by the editor and the 3D ground texture. */
 export function TerrainPaint({ islands, prefix = 'terrain', children }: { islands: TerrainIsland[]; prefix?: string; children?: ReactNode }) {
   return <g>
     <defs>{(Object.keys(MATERIALS) as TerrainMaterial[]).map(material => {
       const palette=MATERIALS[material];
-      return <pattern key={material} id={`${prefix}-${material}`} width="480" height="400" patternUnits="userSpaceOnUse">
-        <rect width="480" height="400" fill={palette.color}/>
-        {Array.from({length:14},(_,i)=>{
-          const x=(i*137+43)%480,y=(i*89+17)%400,rx=55+(i*23)%75,ry=35+(i*19)%55;
-          const points=Array.from({length:12},(_,j)=>{
-            const a=j/12*Math.PI*2,r=1+Math.sin(j*2.3+i)*.17;
-            return {x:x+Math.cos(a)*rx*r,y:y+Math.sin(a)*ry*r};
-          });
-          const d=points.map((p,j)=>{
-            const n=points[(j+1)%points.length];
-            return `Q ${p.x} ${p.y} ${(p.x+n.x)/2} ${(p.y+n.y)/2}`;
-          }).join(' ');
-          const last=points[11],first=points[0];
-          return <g key={i}>{[-480,0,480].flatMap(dx=>[-400,0,400].map(dy=><path key={`${dx}-${dy}`} transform={`translate(${dx} ${dy})`} d={`M ${(last.x+first.x)/2} ${(last.y+first.y)/2} ${d} Z`} fill={palette.tones[i%3]} opacity=".38"/>))}</g>;
-        })}
+      return <pattern key={material} id={`${prefix}-${material}`} width="4096" height="3072" patternUnits="userSpaceOnUse">
+        <rect width="4096" height="3072" fill={material === 'grass' ? '#b4d75e' : material === 'sand' ? '#ffde94' : palette.color}/>
+        {TERRAIN_CONTOURS.map((d,i)=><path key={i} d={d} fill={CONTOUR_COLORS[material][i]} fillRule="evenodd"/>)}
       </pattern>;
     })}</defs>
     {islands.map((island,index)=>{
