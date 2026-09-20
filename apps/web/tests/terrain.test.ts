@@ -6,6 +6,53 @@ import { cloneLayout, layoutFinish, layoutSpawns, parseTownLayout, type TownLayo
 import { circularCoast } from '../src/core/coastSettings';
 import { buildTerrainMeshes } from '../src/core/terrainMesh';
 import { referenceTerrain } from './referenceTerrain';
+import clipping, {type MultiPolygon} from 'polygon-clipping';
+import {partitionIsland, findSharedBoundary, pullBoundary, islandPolygon} from '../src/core/terrain';
+
+const rectangle=(x:number,y:number,w:number,h:number):MultiPolygon=>[[[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]]];
+const area=(polygons:MultiPolygon)=>polygons.reduce((sum,poly)=>sum+poly.reduce((total,ring,index)=>{
+  let a=0;for(let i=0;i<ring.length-1;i++)a+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];
+  return total+(index===0?1:-1)*Math.abs(a/2);
+},0),0);
+test('painting and legacy migration produce exclusive visible partitions',()=>{
+  const island=newIsland(500,500,300,'分区');
+  island.regions=[{uid:'a',material:'sand',polygons:rectangle(350,350,200,200)},
+    {uid:'b',material:'snow',polygons:rectangle(450,350,200,200)}];
+  const migrated=partitionIsland(island);
+  assert.equal(area(clipping.intersection(...migrated.regions.map(r=>r.polygons) as [MultiPolygon,MultiPolygon])),0);
+  assert.equal(area(migrated.regions[0].polygons),20000);
+  const painted=paintRegion(migrated,'c','grass',rectangle(400,400,200,100),false);
+  for(let i=0;i<painted.regions.length;i++)for(let j=i+1;j<painted.regions.length;j++)
+    assert.equal(area(clipping.intersection(painted.regions[i].polygons,painted.regions[j].polygons)),0);
+});
+test('shared boundary push and pull conserve the pair domain and leave third regions and coast fixed',()=>{
+  const island=newIsland(500,500,300,'分区');
+  island.regions=[{uid:'a',material:'sand',polygons:rectangle(350,350,150,300)},
+    {uid:'b',material:'snow',polygons:rectangle(500,350,150,300)},
+    {uid:'c',material:'grass',polygons:rectangle(400,700,80,30)}];
+  const boundary=findSharedBoundary(island,{x:500,y:500},10)!;
+  assert(boundary.neighbor);
+  for(const x of [450,550]) {
+    const moved=pullBoundary(island,boundary,{x:500,y:500},{x,y:500},90);
+    assert.equal(area(clipping.intersection(moved.regions[0].polygons,moved.regions[1].polygons)),0);
+    assert(Math.abs(area(clipping.union(moved.regions[0].polygons,moved.regions[1].polygons))-90000)<.001);
+    assert.equal(containsRegion(moved.regions[0],{x:510,y:500}),x===550);
+    assert.deepEqual(moved.regions[2],island.regions[2]);
+    assert.deepEqual(moved.knots,island.knots);
+    assert.deepEqual(parseIslands(JSON.parse(JSON.stringify([moved]))),[moved]);
+  }
+  assert.equal(area(island.regions[0].polygons),45000);
+});
+test('boundary against implicit base moves without changing island outline',()=>{
+  const island=newIsland(500,500,300,'分区');
+  island.regions=[{uid:'a',material:'sand',polygons:rectangle(350,350,150,300)}];
+  const boundary=findSharedBoundary(island,{x:500,y:500},10)!;
+  assert.equal(boundary.neighbor,undefined);
+  const moved=pullBoundary(island,boundary,{x:500,y:500},{x:550,y:500},90);
+  assert(containsRegion(moved.regions[0],{x:530,y:500}));
+  assert.equal(area(clipping.difference(moved.regions[0].polygons,islandPolygon(island))),0);
+  assert.equal(findSharedBoundary(island,{x:800,y:500},10),undefined);
+});
 
 test('legacy coastline migration preserves geometry and buildings',()=>{
   const coast=circularCoast(700,500,300);

@@ -54,8 +54,71 @@ export function paintRegion(island: TerrainIsland, uid: string, material: Terrai
   const polygons = erase ? clipping.difference(previous!.polygons, brush)
     : clipping.intersection(previous ? clipping.union(previous.polygons, brush) : brush, islandPolygon(island));
   const next = { uid, material: previous?.material ?? material, polygons };
-  const regions = previous ? island.regions.map(r => r.uid === uid ? next : r) : [...island.regions, next];
+  const others = island.regions.map(r => r.uid === uid ? r : {...r, polygons: erase ? r.polygons : clipping.difference(r.polygons, polygons)});
+  const regions = previous ? others.map(r => r.uid === uid ? next : r) : [...others, next];
   return { ...island, regions: regions.filter(r => r.polygons.length > 0) };
+}
+/** Preserve the visible result of older stacked maps while removing hidden overlaps. */
+export function partitionIsland(island: TerrainIsland): TerrainIsland {
+  let occupied: MultiPolygon = [];
+  const land = islandPolygon(island);
+  const regions = [...island.regions].reverse().map(r => {
+    const polygons = clipping.difference(clipping.intersection(r.polygons, land), occupied);
+    if (polygons.length) occupied = clipping.union(occupied, polygons);
+    return {...r, polygons};
+  }).reverse().filter(r => r.polygons.length);
+  return {...island, regions};
+}
+export type SharedBoundary = { region: string; neighbor?: string; point: Point };
+/** Only inland shared edges are draggable; the coastline is a separate tool. */
+export function findSharedBoundary(island: TerrainIsland, p: Point, tolerance: number): SharedBoundary | undefined {
+  let best = tolerance, result: SharedBoundary | undefined;
+  for (const region of island.regions) for (const poly of region.polygons) for (const ring of poly) {
+    for (let i=0;i<ring.length-1;i++) {
+      const [ax,ay]=ring[i], [bx,by]=ring[i+1], dx=bx-ax,dy=by-ay, length=Math.hypot(dx,dy);
+      if(length<.001)continue;
+      const t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy)/(length*length)));
+      const point={x:ax+t*dx,y:ay+t*dy},distance=Math.hypot(p.x-point.x,p.y-point.y);
+      if(distance>=best)continue;
+      const sides=[{x:point.x-dy/length*.1,y:point.y+dx/length*.1},{x:point.x+dy/length*.1,y:point.y-dx/length*.1}];
+      if(!sides.every(q=>containsIsland(island,q)))continue;
+      const outside=sides.find(q=>!containsRegion(region,q));
+      if(!outside||!sides.some(q=>containsRegion(region,q)))continue;
+      const neighbor=island.regions.find(r=>r.uid!==region.uid&&containsRegion(r,outside));
+      best=distance;result={region:region.uid,neighbor:neighbor?.uid,point};
+    }
+  }
+  return result;
+}
+/** Warp one side locally, then derive the other from the same domain: no overlaps or cracks. */
+export function pullBoundary(island: TerrainIsland, boundary: SharedBoundary, from: Point, to: Point, radius: number): TerrainIsland {
+  const target=island.regions.find(r=>r.uid===boundary.region);
+  if(!target)return island;
+  const neighbor=island.regions.find(r=>r.uid===boundary.neighbor);
+  const others=island.regions.filter(r=>r.uid!==target.uid&&r.uid!==neighbor?.uid);
+  const domain=neighbor?clipping.union(target.polygons,neighbor.polygons)
+    :clipping.difference(islandPolygon(island),...others.map(r=>r.polygons));
+  const distance=Math.hypot(to.x-from.x,to.y-from.y);
+  const steps=Math.max(1,Math.ceil(distance/(radius*.2)));
+  let polygons=target.polygons;
+  for(let step=0;step<steps;step++) {
+    const center={x:from.x+(to.x-from.x)*step/steps,y:from.y+(to.y-from.y)*step/steps};
+    const warped: MultiPolygon=polygons.map(poly=>poly.map(ring=>{
+      const points: Ring=[];
+      for(let i=0;i<ring.length-1;i++) {
+        const a=ring[i],b=ring[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/Math.max(3,radius/8)));
+        for(let j=0;j<n;j++) {
+          const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n;
+          const t=Math.max(0,1-Math.hypot(x-center.x,y-center.y)/radius),weight=t*t*(3-2*t);
+          points.push([x+(to.x-from.x)/steps*weight,y+(to.y-from.y)/steps*weight]);
+        }
+      }
+      points.push(points[0]);return points;
+    }));
+    polygons=clipping.intersection(warped,domain);
+  }
+  return {...island,regions:island.regions.map(r=>r.uid===target.uid?{...r,polygons}
+    :r.uid===neighbor?.uid?{...r,polygons:clipping.difference(domain,polygons)}:r).filter(r=>r.polygons.length)};
 }
 export function transformRegion(region: TerrainRegion, fn: (p: Point) => Point): TerrainRegion {
   return { ...region, polygons: region.polygons.map(poly => poly.map(ring => ring.map(([x,y]) => {
