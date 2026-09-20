@@ -60,8 +60,24 @@ export type TownCoastPayload = {
   autoSea?: boolean;
 };
 
+export type TerrainMaterial = 'grass' | 'sand' | 'snow';
+/** Polygon rings: first ring is the outline, remaining rings are cut-outs. */
+export type TerrainRegion = {
+  uid: string;
+  material: TerrainMaterial;
+  polygons: [number, number][][][];
+};
+export type TerrainIsland = {
+  uid: string;
+  name: string;
+  knots: BezierKnotPayload[];
+  material: TerrainMaterial;
+  regions: TerrainRegion[];
+};
+
 /** cat-core town arrange layout persisted with each map. */
 export type TownLayoutPayload = {
+  islands?: TerrainIsland[];
   sprites: TownSpritePayload[];
   rivers: TownRiverPayload[];
   /** Optional per-map coastline; new maps start as a circular island. */

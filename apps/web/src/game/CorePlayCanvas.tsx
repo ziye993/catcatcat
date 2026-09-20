@@ -21,6 +21,7 @@ import {
 } from '../core';
 import { coreToRoom, roomLenToCore, roomToCore } from './playCoords';
 import { applyCoastToIsland } from '../core/mapData';
+import { TerrainPaint } from '../core/TerrainPaint';
 import { layoutHasBakedTownArt } from '../core/townLayout';
 import { FishIcon } from './FishIcon';
 import styles from './CorePlayCanvas.module.css';
@@ -336,8 +337,8 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
     const bh = b.bottom - b.y;
     const base = renderToStaticMarkup(
       <svg>
-        <TownMapBase surfaceOnly decorate={layoutHasBakedTownArt(layout)} />
-        <TownSpritesLayer sprites={layout.sprites} pieces="only" />
+        {layout.islands ? <TerrainPaint islands={layout.islands}><TownSpritesLayer sprites={layout.sprites} pieces="only" /></TerrainPaint>
+          : <><TownMapBase surfaceOnly decorate={layoutHasBakedTownArt(layout)} /><TownSpritesLayer sprites={layout.sprites} pieces="only" /></>}
         {layout.rivers.map((river) => (
           <RiverStroke key={river.uid} river={river} />
         ))}

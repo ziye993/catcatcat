@@ -24,6 +24,9 @@ import { buildBeachSkirt } from './islandTerrain';
 import { visibleLandFraction } from './visibleLand';
 import { createEnvironmentMaterial, updateEnvironmentMaterial, hasEnvironmentAnimation } from './environmentFrames';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { buildTerrainMeshes } from './terrainMesh';
+import { resolveIslands } from './terrain';
+import { pointInPolygon } from './islandShape';
 
 export const world = (x: number, y: number, height = 0) => new Vector3((x - MAP_WIDTH / 2) / 100, height, (MAP_HEIGHT / 2 - y) / 100);
 
@@ -190,7 +193,7 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
     ctx.globalAlpha = 1;
   };
   const setRoutes = (routes: OverlayRoute[]) => {
-    const ctx = inkTexture.getContext();
+    const ctx = inkTexture.getContext() as CanvasRenderingContext2D;
     ctx.clearRect(0, 0, inkTexW, inkTexH);
     for (const route of routes) {
       const mark = route.mark === 2 ? 2 : 1;
@@ -226,7 +229,27 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
   let billboards: { mesh: Mesh; anchor: Vector3; offset: number }[] = [];
   const materials = new Map<string, ShaderMaterial>();
   let animationTime=0,previousTime=performance.now(),animated=true;
+  let terrainKey = '';
+  let terrainRings: Point[][] = [ISLAND_SHAPE.sandPoints];
+  let multiIsland = false;
+  const onTerrain = (x: number, y: number) => terrainRings.some(ring => pointInPolygon({x,y}, ring));
   const setLayout = (layout: TownLayout) => {
+    const islands = resolveIslands(layout);
+    const key = JSON.stringify(islands.map(i=>i.knots));
+    if (key !== terrainKey) {
+      const mesh = buildTerrainMeshes(islands);
+      const surface = new VertexData();
+      surface.positions=mesh.positions; surface.indices=mesh.indices; surface.uvs=mesh.uvs;
+      const normals:number[]=[]; VertexData.ComputeNormals(mesh.positions,mesh.indices,normals); surface.normals=normals;
+      surface.applyToMesh(ground);
+      const wall=new VertexData(),wallNormals:number[]=[];
+      wall.positions=mesh.sides.positions;wall.indices=mesh.sides.indices;wall.colors=mesh.sides.colors;
+      VertexData.ComputeNormals(mesh.sides.positions,mesh.sides.indices,wallNormals);wall.normals=wallNormals;wall.applyToMesh(beach);
+      ground.setEnabled(islands.length>0);beach.setEnabled(islands.length>0);
+      terrainRings=mesh.rings;multiIsland=layout.islands!==undefined;
+      updateOcean.setCoasts(terrainRings);
+      terrainKey=key;
+    }
     buildings.forEach(m => m.dispose()); buildings = []; billboards = [];
     for (const sprite of layout.sprites) {
       const box = spriteBox(sprite);
@@ -243,13 +266,13 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
       if (flat) {
         mesh.rotation.x = Math.PI / 2; mesh.rotation.y = -box.rotate * Math.PI / 180;
         const x = box.x + box.width/2, y = box.y + box.height/2;
-        mesh.position = world(x, y, ISLAND_SHAPE.contains(x,y) ? .015 : -.245);
+        mesh.position = world(x, y, onTerrain(x,y) ? .015 : -.245);
       } else {
         mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
         const foot = box.id === 'start' ? .72 : box.id === 'finish' ? .58 : .92;
         const point = box.id === 'start' ? spriteAnchor(sprite) : box.id === 'finish' ? layoutFinish(layout)
           : { x: box.x + box.width / 2, y: box.y + box.height * foot };
-        const onLand = ISLAND_SHAPE.contains(point.x,point.y);
+        const onLand = onTerrain(point.x,point.y);
         const anchor = world(point.x, point.y, onLand ? .025 : -.245);
         billboards.push({ mesh, anchor, offset: box.height * (foot - .5) / 100 });
         if (onLand && castsBuildingShadow(box.id)) {
@@ -292,7 +315,7 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
     }
     lockCameraAngle();
     camera.getViewMatrix(true);scene.updateTransformMatrix(true);
-    if(visibleLandFraction(scene,land)<=.97)return;
+    if(multiIsland || visibleLandFraction(scene,land)<=.97)return;
     let near=camera.lowerRadiusLimit ?? .5,far=camera.radius;
     for(let i=0;i<18;i++){
       camera.radius=(near+far)/2;lockCameraAngle();camera.getViewMatrix(true);scene.updateTransformMatrix(true);

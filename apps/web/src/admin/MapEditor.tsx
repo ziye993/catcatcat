@@ -24,10 +24,12 @@ import {
   translateKnots,
 } from '../core/bezier';
 import { clientToSvgPoint, distance, simplifyPath } from '../core/geometry';
-import { defaultCoast } from '../core/coastSettings';
+import { coastPath, defaultCoast } from '../core/coastSettings';
 import { applyCoastToIsland, DEFAULT_ISLAND_SHAPE, ISLAND_SHAPE, MAP_HEIGHT, MAP_WIDTH, TERRAIN_BOUNDS } from '../core/mapData';
 import { RiverBezierEditor } from '../core/RiverBezierEditor';
-import { CoastEditor } from '../core/CoastEditor';
+import { TerrainEditor } from './TerrainEditor';
+import { TerrainPaint } from '../core/TerrainPaint';
+import { knotsOf, resolveIslands } from '../core/terrain';
 import {
   InlinePieceContour,
   defaultPieceContour,
@@ -195,6 +197,7 @@ function loadEditorLayout(initial?: GameMap | null): TownLayout {
   if (layout.coast) applyCoastToIsland(layout.coast);
   return {
     ...layout,
+    islands: resolveIslands(layout),
     sprites: layout.sprites.map((sprite) => ({ ...sprite, rotate: snapRotate8(sprite.rotate ?? 0) })),
   };
 }
@@ -214,6 +217,7 @@ function elementsFromLayout(layout: TownLayout, prev?: MapElements): MapElements
       })),
       rivers: layout.rivers,
       coast: layout.coast,
+      islands: layout.islands,
     },
   };
 }
@@ -840,19 +844,18 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
   }, [selected?.uid]);
 
   const worldPaint = useMemo(() => {
-    const inner = renderToStaticMarkup(
-      <>
-        <TownMapBase surfaceOnly decorate={layoutHasBakedTownArt(layout)} />
-        <TownSpritesLayer sprites={layout.sprites} pieces="only" />
-        {layout.rivers.map((river) => (
-          <RiverStroke key={river.uid} river={river} />
-        ))}
-      </>,
-    );
     const bounds = TERRAIN_BOUNDS;
     const width = bounds.right - bounds.x;
     const height = bounds.bottom - bounds.y;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${bounds.x} ${bounds.y} ${width} ${height}">${inner}</svg>`;
+    return renderToStaticMarkup(
+      <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox={`${bounds.x} ${bounds.y} ${width} ${height}`}>
+        {layout.islands ? <TerrainPaint islands={layout.islands}><TownSpritesLayer sprites={layout.sprites} pieces="only" /></TerrainPaint>
+          : <><TownMapBase surfaceOnly decorate={layoutHasBakedTownArt(layout)} /><TownSpritesLayer sprites={layout.sprites} pieces="only" /></>}
+        {layout.rivers.map((river) => (
+          <RiverStroke key={river.uid} river={river} />
+        ))}
+      </svg>,
+    );
   }, [layout]);
 
   useEffect(() => {
@@ -979,7 +982,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
       : null;
   const paletteGroups = useMemo(() => {
     const base = [
-      ...PALETTE_GROUPS,
+      ...PALETTE_GROUPS.filter(group => group.group !== '地基元素'),
       ...(atlasBuildings.length
         ? [{ group: '建筑', items: atlasBuildings }]
         : []),
@@ -1054,6 +1057,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
 
   async function save() {
     setError('');
+    if(layout.islands?.length === 0) { setError('请先新增至少一座岛屿再保存地图'); return; }
     const elements = elementsFromLayout(layout, initial?.elements);
     if (elements.spawns.length < 1) {
       setError('至少放置一个起点');
@@ -1098,14 +1102,17 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
   const placing = canvasTab === 'place';
 
   return (
-    <div className="arrange">
+    <div className={cn('arrange', !placing && 'terrain-mode')}>
       <header className="arrange-header">
         <div className="arrange-header-left">
           <span className="arrange-logo">🐾 猫猫来了</span>
           <h1 className="arrange-header-title">地图编辑器 (Map Editor)</h1>
-          <span className="arrange-mode-tag">{placing ? '地图编辑摆放态' : '地图赛道与边缘编辑态'}</span>
+          <button type="button" aria-pressed={placing} onClick={() => setCanvasTab('place')}>建筑摆放</button>
+          <button type="button" aria-pressed={!placing} onClick={() => { setCanvasTab('coast'); setSelected(null); }}>地基编辑</button>
         </div>
         <div className="arrange-header-right">
+          <button type="button" disabled={saving} onClick={save}>{saving ? '保存中…' : '保存地图'}</button>
+          {error && <span role="alert">{error}</span>}
           <div className="arrange-user-pill">
             <span className="arrange-user-avatar">🐾</span>
             喵星架构师
@@ -1213,7 +1220,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
             }}
           >
             <path
-              d={ISLAND_SHAPE.sandPath}
+              d={layout.islands ? layout.islands.map(i=>coastPath(knotsOf(i))).join(' ') : ISLAND_SHAPE.sandPath}
               fill="none"
               stroke="#f8fafc"
               strokeWidth="2"
@@ -1285,11 +1292,10 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
 
           {canvasTab === 'coast' ? (
             <div className="arrange-canvas">
-              <CoastEditor
-                embedded
+              <TerrainEditor
                 layout={layout}
-                onCommit={setLayout}
-                onClose={() => setCanvasTab('place')}
+                onCommit={(islands) => { pushUndo(layout); setLayout({ ...layout, islands }); }}
+                undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo}
               />
             </div>
           ) : null}
@@ -1650,7 +1656,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
             </label>
           </div>
           <Chip active={canvasTab === 'coast'} onClick={() => setCanvasTab(canvasTab === 'coast' ? 'place' : 'coast')}>
-            {canvasTab === 'coast' ? '完成海岸编辑' : '编辑岛屿海岸线'}
+            {canvasTab === 'coast' ? '完成地基编辑' : '编辑岛屿与地基'}
           </Chip>
         </PanelCard>
 
@@ -1663,6 +1669,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
               pushUndo(layout);
               setLayout(() => {
                 const next = initial ? defaultTownLayout() : blankTownLayout();
+                next.islands = resolveIslands(next);
                 if (next.coast) applyCoastToIsland(next.coast);
                 return next;
               });

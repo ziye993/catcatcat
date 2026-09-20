@@ -77,7 +77,7 @@ export function activeCoast(fallback: IslandShape): CoastSettings {
   if (saved && !coastError(saved.knots)) return saved;
   return defaultCoast(fallback);
 }
-export function coastError(knots: BezierKnot[]) {
+export function coastError(knots: BezierKnot[], minArea = 20000) {
   if(knots.length<3||!knots.every(k=>[k.p,k.hIn,k.hOut].every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y))))return '轮廓节点坐标无效，请撤销或恢复默认轮廓。';
   const points=coastSamples(knots);
   let area=0;
@@ -91,7 +91,7 @@ export function coastError(knots: BezierKnot[]) {
       if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return '海岸线不能交叉，请调整节点或手柄。';
     }
   }
-  return Math.abs(area)<20000?'陆地太小，请放大轮廓。':'';
+  return Math.abs(area)<minArea?'陆地太小，请放大轮廓。':'';
 }
 export function islandFromCoast(coast: CoastSettings, fallback: IslandShape, cx: number, cy: number): IslandShape {
   const sandPoints = coastSamples(coast.knots);

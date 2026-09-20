@@ -39,11 +39,11 @@ export function createOcean(scene: Scene) {
   // Continue the water beyond the editable sea bounds so the camera never exposes a hard edge.
   const horizon = CreateGround('ocean-horizon', {width:1,height:1}, scene);
   horizon.position.y=-.29;horizon.material=material;horizon.isPickable=false;
-  const ring=ISLAND_SHAPE.sandPoints;
-  function ribbon(name:string,inside:number,outside:number,height:number,foam:boolean) {
+  function ribbon(name:string,inside:number,outside:number,height:number,foam:boolean,ring: {x:number;y:number}[]) {
+    const cx=ring.reduce((s,p)=>s+p.x,0)/ring.length,cy=ring.reduce((s,p)=>s+p.y,0)/ring.length;
     const positions:number[]=[],indices:number[]=[],colors:number[]=[],normals:number[]=[];
     ring.forEach((p,i)=>{
-      const dx=p.x-ISLAND.cx,dy=p.y-ISLAND.cy,len=Math.hypot(dx,dy);
+      const dx=p.x-cx,dy=p.y-cy,len=Math.max(1,Math.hypot(dx,dy));
       const vary=1+Math.sin(i*.19)*.2;
       for(const [offset,alpha] of [[inside,foam?.65:.66],[outside,0]] as const){
         positions.push((p.x+dx/len*offset*vary-MAP_WIDTH/2)/100,height,(MAP_HEIGHT/2-p.y-dy/len*offset*vary)/100);
@@ -57,10 +57,17 @@ export function createOcean(scene: Scene) {
     mesh.material=mat;mesh.hasVertexAlpha=true;mesh.isPickable=false;
     return mesh;
   }
-  ribbon('turquoise-shallows',-6,130,-.255,false);
-  const foam=ribbon('shore-break',1,17,-.235,true);
-  const second=ribbon('outer-ripples',28,36,-.24,true);
-  return (seconds:number)=>{
+  let shores: {shallow:Mesh;foam:Mesh;second:Mesh}[]=[];
+  const setCoasts=(rings:{x:number;y:number}[][])=>{
+    shores.forEach(s=>[s.shallow,s.foam,s.second].forEach(m=>m.dispose(false,true)));
+    shores=rings.map((ring,index)=>({
+      shallow:ribbon(`turquoise-shallows-${index}`,-6,38,-.255,false,ring),
+      foam:ribbon(`shore-break-${index}`,1,12,-.235,true,ring),
+      second:ribbon(`outer-ripples-${index}`,20,27,-.24,true,ring),
+    }));
+  };
+  setCoasts([ISLAND_SHAPE.sandPoints]);
+  const update = (seconds:number)=>{
     if(scene.activeCamera){const c=scene.activeCamera;horizon.position.x=c.globalPosition.x;horizon.position.z=c.globalPosition.z;horizon.scaling.x=c.maxZ*4;horizon.scaling.z=c.maxZ*4;}
     if(infinite&&scene.activeCamera){
       const camera=scene.activeCamera;
@@ -68,9 +75,13 @@ export function createOcean(scene: Scene) {
       sea.scaling.x=camera.maxZ*4;sea.scaling.z=camera.maxZ*4;
     }
     material.setFloat('time',seconds);
+    for(const {foam,second} of shores){
     foam.visibility=.52+.22*Math.sin(seconds*1.1);
     second.visibility=.17+.1*Math.sin(seconds*.85+2);
     const scale=1+(.5+.5*Math.sin(seconds*.65))*.006;
     second.scaling.x=scale;second.scaling.z=scale;
+    }
   };
+  update.setCoasts=setCoasts;
+  return update;
 }

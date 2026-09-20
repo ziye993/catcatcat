@@ -12,6 +12,8 @@ import { PIECE_SIZE, isTownPiece } from "./townPieces";
 import { scatterTown } from "./scatterTown";
 import { buildWorldSprites } from "./townWorldLayout";
 import { circularCoast, type CoastSettings } from "./coastSettings";
+import { containsIsland, knotsOf, parseIslands, terrainCenter, type TerrainIsland } from './terrain';
+import { coastSamples } from './coastSettings';
 
 // World polish layout; bump so saved editor scatter is not reused.
 export const TOWN_LAYOUT_KEY = "cat-core-town-layout-v17-beach-cone";
@@ -29,6 +31,7 @@ export type PlacedRiver = {
 };
 
 export type TownLayout = {
+  islands?: TerrainIsland[];
   sprites: PlacedSprite[];
   rivers: PlacedRiver[];
   coast?: CoastSettings;
@@ -150,7 +153,22 @@ export function spriteAnchor(sprite: TownSprite) {
 
 export function layoutSpawns(layout: TownLayout): SpawnPoint[] {
   const starts = layout.sprites.filter((sprite) => sprite.id === "start");
-  if (starts.length === 0) return sampleIslandSpawns();
+  if (starts.length === 0) {
+    if (!layout.islands) return sampleIslandSpawns();
+    const island=layout.islands[0];
+    if(!island)return [];
+    const points=coastSamples(knotsOf(island));
+    return Array.from({length:50},(_,i)=>{
+      const index=Math.floor(i/50*points.length),p=points[index],next=points[(index+1)%points.length];
+      const dx=next.x-p.x,dy=next.y-p.y,len=Math.hypot(dx,dy)||1;
+      let chosen=p;
+      for(const offset of [40,-40,16,-16,2,-2]){
+        const candidate={x:p.x-dy/len*offset,y:p.y+dx/len*offset};
+        if(containsIsland(island,candidate)){chosen=candidate;break;}
+      }
+      return {id:`spawn-${i+1}`,name:`起点 ${i+1}`,...chosen};
+    });
+  }
   return starts.map((sprite, index) => {
     const point = spriteAnchor(sprite);
     return {
@@ -164,7 +182,12 @@ export function layoutSpawns(layout: TownLayout): SpawnPoint[] {
 
 export function layoutFinish(layout: TownLayout): Point {
   const sprite = layout.sprites.find((item) => item.id === "finish");
-  if (!sprite) return FINISH;
+  if (!sprite) {
+    const island=layout.islands?.[0];
+    if(!island)return FINISH;
+    const center=terrainCenter(island);
+    return containsIsland(island,center)?center:layoutSpawns({...layout,sprites:[]})[0]??FINISH;
+  }
   const box = spriteBox(sprite);
   return rotatedLocal(sprite, 0, box.height * 0.08);
 }
@@ -301,7 +324,7 @@ export function parseTownLayout(raw: unknown): TownLayout | null {
         },
       ];
     });
-    return { sprites, rivers, coast: parseLayoutCoast(data.coast) };
+    return { sprites, rivers, coast: parseLayoutCoast(data.coast), islands: parseIslands(data.islands) };
   } catch {
     return null;
   }
@@ -324,6 +347,7 @@ export function saveTownLayout(layout: TownLayout) {
 
 export function cloneLayout(layout: TownLayout): TownLayout {
   return {
+    islands: layout.islands ? structuredClone(layout.islands) : undefined,
     sprites: layout.sprites.map((sprite) => ({ ...sprite, contour:sprite.contour?.map(k=>({...k,p:{...k.p},hIn:{...k.hIn},hOut:{...k.hOut}})) })),
     rivers: layout.rivers.map((river) => ({
       uid: river.uid,
