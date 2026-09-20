@@ -1,0 +1,287 @@
+/* ui-component-states — shared interactive states */
+
+:root {
+  --ui-coral: #e97f64;
+  --ui-coral-hover: #f08d74;
+  --ui-coral-press: #d96f55;
+  --ui-coral-soft: #fff0ec;
+  --ui-beige: #ebe6e4;
+  --ui-ink: #40312e;
+  --ui-muted: #7a6864;
+  --ui-online: #22c55e;
+  --ui-away: #eab308;
+  --ui-ingame: #a855f7;
+  --ui-offline: #968a87;
+}
+
+/* —— Volume button —— */
+.ui-vol {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px !important;
+  border: 1px solid #e8c4a0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ui-vol:hover {
+  background: #f5f0eb !important;
+  filter: none;
+  transform: none;
+}
+
+.ui-vol.is-on {
+  background: var(--ui-coral) !important;
+  border-color: var(--ui-coral) !important;
+}
+
+.ui-vol.is-on img {
+  filter: brightness(0) invert(1);
+}
+
+/* —— Start / primary CTA —— */
+.ui-start {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 0 32px !important;
+  border-radius: 32px !important;
+  background: var(--ui-coral) !important;
+  color: #fff !important;
+  border: none !important;
+  border-bottom: 4px solid #e57550 !important;
+  box-shadow: 0 6px 20px rgba(229, 117, 80, 0.31) !important;
+  font-family: var(--font-display) !important;
+  font-size: 26px !important;
+  font-weight: 400 !important;
+}
+
+.ui-start:hover:not(:disabled) {
+  background: var(--ui-coral-hover) !important;
+  filter: brightness(1.02);
+}
+
+.ui-start:active:not(:disabled) {
+  background: var(--ui-coral-press) !important;
+  border-bottom-width: 2px !important;
+}
+
+.ui-start:disabled,
+.ui-start.is-matching {
+  background: var(--ui-beige) !important;
+  color: #fff !important;
+  border-bottom-color: #d5cfc9 !important;
+  box-shadow: none !important;
+  cursor: default;
+  opacity: 1;
+}
+
+/* —— Invite button —— */
+.ui-invite {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px !important;
+  border-radius: 12px !important;
+  background: #fff0f3 !important;
+  color: var(--ui-coral) !important;
+  border: 1px solid #ffe5eb !important;
+  border-bottom: 1px solid #ffe5eb !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  font-family: var(--font-ui) !important;
+}
+
+.ui-invite:hover:not(:disabled) {
+  background: #ffe5eb !important;
+  filter: none;
+  transform: none;
+}
+
+.ui-invite:active:not(:disabled) {
+  background: #ffd6df !important;
+}
+
+.ui-invite.is-invited,
+.ui-invite.is-ingame,
+.ui-invite:disabled {
+  background: var(--ui-beige) !important;
+  color: var(--ui-offline) !important;
+  border-color: #e8e0d5 !important;
+  cursor: default;
+}
+
+/* —— Online status —— */
+.ui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+
+.ui-status__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.ui-status--online .ui-status__dot {
+  background: var(--ui-online);
+}
+
+.ui-status--away .ui-status__dot {
+  background: var(--ui-away);
+}
+
+.ui-status--ingame .ui-status__dot {
+  background: var(--ui-ingame);
+}
+
+.ui-status--offline .ui-status__dot {
+  background: var(--ui-offline);
+}
+
+/* —— Close button —— */
+.ui-close {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 18px !important;
+  background: #f5efe6 !important;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+}
+
+.ui-close:hover {
+  background: #ebe4d8 !important;
+  filter: none;
+  transform: none;
+}
+
+/* —— Toggle switch —— */
+.ui-toggle {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: #d9d0c8;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+
+.ui-toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease;
+}
+
+.ui-toggle.is-on {
+  background: var(--ui-coral);
+}
+
+.ui-toggle.is-on::after {
+  transform: translateX(20px);
+}
+
+/* —— Secondary / outline —— */
+.ui-secondary {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 28px !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: var(--ui-coral) !important;
+  border: 2px solid var(--ui-coral) !important;
+  border-bottom: 2px solid var(--ui-coral) !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  font-family: var(--font-ui) !important;
+}
+
+.ui-secondary:hover:not(:disabled) {
+  background: var(--ui-coral-soft) !important;
+  filter: none;
+}
+
+.ui-secondary:disabled {
+  background: #f3f0ed !important;
+  color: var(--ui-offline) !important;
+  border-color: #e0d8d0 !important;
+}
+
+/* —— Primary solid —— */
+.ui-primary {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 28px !important;
+  border-radius: 999px !important;
+  background: var(--ui-coral) !important;
+  color: #fff !important;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: 0 4px 12px rgba(233, 127, 100, 0.28) !important;
+  font-weight: 700 !important;
+  font-family: var(--font-ui) !important;
+}
+
+.ui-primary:hover:not(:disabled) {
+  background: var(--ui-coral-hover) !important;
+}
+
+.ui-primary:disabled {
+  background: var(--ui-beige) !important;
+  color: var(--ui-offline) !important;
+  box-shadow: none !important;
+}
+
+/* —— Confirm ready CTA —— */
+.ui-confirm {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 280px;
+  padding: 16px 32px !important;
+  border-radius: 999px !important;
+  background: var(--ui-coral) !important;
+  color: #fff !important;
+  border: none !important;
+  box-shadow: 0 6px 16px rgba(233, 127, 100, 0.3) !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  font-family: var(--font-ui) !important;
+}
+
+.ui-confirm:hover:not(:disabled) {
+  background: var(--ui-coral-press) !important;
+}
+
+.ui-confirm:disabled {
+  background: var(--ui-beige) !important;
+  color: var(--ui-ink) !important;
+  box-shadow: none !important;
+}

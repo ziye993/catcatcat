@@ -1,0 +1,304 @@
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 48px 64px;
+  background: #fff6ed;
+  box-sizing: border-box;
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.title {
+  margin: 0;
+  font-family: 'Manrope', var(--font-display);
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.sub {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.panel {
+  display: flex;
+  gap: 24px;
+  width: min(1100px, 100%);
+  min-height: 550px;
+  padding: 24px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 140, 105, 0.2);
+  box-shadow: 0 12px 24px rgba(74, 53, 37, 0.1);
+  backdrop-filter: blur(9px);
+  box-sizing: border-box;
+}
+
+.left {
+  flex: 0 0 400px;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.myLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.card {
+  position: relative;
+  flex: 1;
+  min-height: 430px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 140, 105, 0.2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #fff6ed url('https://ziye993.cn:40014/static/share/CatCatCat/media/design/figma/game/character-card.png') center / cover no-repeat;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.playerMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.meBadge {
+  background: #ff9f43;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.myName {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.myAvatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ff9f43;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.myAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cardFooter {
+  padding: 12px 16px 16px;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 246, 237, 0) 0%,
+    rgba(255, 246, 237, 0.7) 35%,
+    rgba(255, 246, 237, 0.95) 100%
+  );
+}
+
+.progressMeta,
+.overallMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.progressMeta strong,
+.overallMeta strong {
+  font-family: 'Manrope', var(--font-hero);
+  font-weight: 800;
+  font-size: 13px;
+  color: #ff9f43;
+}
+
+.track {
+  margin-top: 8px;
+  height: 10px;
+  border-radius: 999px;
+  background: #fff6ed;
+  border: 1px solid rgba(255, 140, 105, 0.2);
+  overflow: hidden;
+}
+
+.trackWide {
+  height: 12px;
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+
+.trackTiny {
+  height: 6px;
+  margin-top: 0;
+}
+
+.trackHuge {
+  height: 16px;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #ff9f43;
+  transition: width 0.35s ease;
+}
+
+.right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rightHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.othersTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.readyPill {
+  background: #fff2e5;
+  border: 1px solid rgba(255, 140, 105, 0.2);
+  color: #8c591a;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+}
+
+.pCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 80px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff9f2;
+  border: 1px solid rgba(255, 140, 105, 0.2);
+  box-sizing: border-box;
+}
+
+.pTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pName {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.pHero {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bottom {
+  width: min(1100px, 100%);
+}
+
+@media (max-width: 1100px) {
+  .page {
+    padding: 32px 20px;
+  }
+
+  .panel {
+    flex-direction: column;
+  }
+
+  .left {
+    width: 100%;
+    flex: none;
+  }
+
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .title {
+    font-size: 40px;
+  }
+}

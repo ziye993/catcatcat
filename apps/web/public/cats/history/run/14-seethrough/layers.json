@@ -1,0 +1,98 @@
+{
+  "prefix": "plane_st",
+  "timestamp": "20260909_133021_a0bfe130",
+  "layers": [
+    {
+      "name": "handwear",
+      "filename": "plane_st_20260909_133021_a0bfe130_handwear.png",
+      "left": 581,
+      "top": 439,
+      "right": 649,
+      "bottom": 498,
+      "depth_median": 0.8529795408248901,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_handwear_depth.png"
+    },
+    {
+      "name": "back hair",
+      "filename": "plane_st_20260909_133021_a0bfe130_back hair.png",
+      "left": 150,
+      "top": 296,
+      "right": 893,
+      "bottom": 746,
+      "depth_median": 0.8125,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_back hair_depth.png"
+    },
+    {
+      "name": "eyewhite",
+      "filename": "plane_st_20260909_133021_a0bfe130_eyewhite.png",
+      "left": 694,
+      "top": 504,
+      "right": 792,
+      "bottom": 718,
+      "depth_median": 0.8125,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_eyewhite_depth.png"
+    },
+    {
+      "name": "face",
+      "filename": "plane_st_20260909_133021_a0bfe130_face.png",
+      "left": 567,
+      "top": 468,
+      "right": 822,
+      "bottom": 712,
+      "depth_median": 0.7734375,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_face_depth.png"
+    },
+    {
+      "name": "nose",
+      "filename": "plane_st_20260909_133021_a0bfe130_nose.png",
+      "left": 552,
+      "top": 409,
+      "right": 569,
+      "bottom": 430,
+      "depth_median": 0.7724375,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_nose_depth.png"
+    },
+    {
+      "name": "topwear",
+      "filename": "plane_st_20260909_133021_a0bfe130_topwear.png",
+      "left": 447,
+      "top": 397,
+      "right": 714,
+      "bottom": 648,
+      "depth_median": 0.7359354496002197,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_topwear_depth.png"
+    },
+    {
+      "name": "neck",
+      "filename": "plane_st_20260909_133021_a0bfe130_neck.png",
+      "left": 550,
+      "top": 425,
+      "right": 588,
+      "bottom": 474,
+      "depth_median": 0.7249928712844849,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_neck_depth.png"
+    },
+    {
+      "name": "irides-r",
+      "filename": "plane_st_20260909_133021_a0bfe130_irides-r.png",
+      "left": 517,
+      "top": 406,
+      "right": 541,
+      "bottom": 430,
+      "depth_median": 0.5636272430419922,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_irides-r_depth.png"
+    },
+    {
+      "name": "irides-l",
+      "filename": "plane_st_20260909_133021_a0bfe130_irides-l.png",
+      "left": 568,
+      "top": 386,
+      "right": 589,
+      "bottom": 410,
+      "depth_median": 0.5207407474517822,
+      "depth_filename": "plane_st_20260909_133021_a0bfe130_irides-l_depth.png"
+    }
+  ],
+  "width": 1024,
+  "height": 1024
+}

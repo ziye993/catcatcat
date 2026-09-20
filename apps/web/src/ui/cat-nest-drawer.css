@@ -1,0 +1,407 @@
+/* Cat nest centered drawer — Figma cat-nest-drawer */
+
+.cat-nest-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  pointer-events: none;
+}
+
+.cat-nest-drawer__scrim {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: #110d08;
+  cursor: pointer;
+}
+
+.cat-nest-drawer__panel {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+  width: min(480px, 100%);
+  max-height: min(807px, calc(100dvh - 32px));
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 32px;
+  border: 4px solid #fff0e0;
+  background: #fffdf6;
+  box-shadow: 0 12px 16px rgba(17, 13, 8, 0.25);
+  color: #4f3622;
+  font-family: var(--font-ui, 'Nunito', system-ui, sans-serif);
+}
+
+.cat-nest-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cat-nest-drawer__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a6e58;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.cat-nest-drawer__close {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  border: 2px solid #f7eadc;
+  background: #fff;
+  box-shadow: 0 2px 2px rgba(79, 54, 34, 0.06);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.cat-nest-drawer__profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cat-nest-drawer__av-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+}
+
+.cat-nest-drawer__av-ring {
+  width: 76px;
+  height: 76px;
+  margin: 2px;
+  border-radius: 38px;
+  border: 3px dashed #ff9838;
+  display: grid;
+  place-items: center;
+}
+
+.cat-nest-drawer__av-ring img {
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+  object-fit: cover;
+}
+
+.cat-nest-drawer__online {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  border: 2px solid #fff;
+  background: #5ec23a;
+}
+
+.cat-nest-drawer__online.is-off {
+  background: #b89f88;
+}
+
+.cat-nest-drawer__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cat-nest-drawer__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cat-nest-drawer__name-row strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: #4f3622;
+}
+
+.cat-nest-drawer__level {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 1px solid #ff9838;
+  background: #fff0e0;
+  color: #ff9838;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cat-nest-drawer__meta > p {
+  margin: 0;
+  color: #8a6e58;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cat-nest-drawer__rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #f0e4d6;
+}
+
+.cat-nest-drawer__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cat-nest-drawer__section h3,
+.cat-nest-drawer__sec-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4f3622;
+}
+
+.cat-nest-drawer__sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cat-nest-drawer__nest-lv {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.cat-nest-drawer__nest-lv span {
+  color: #ff9838;
+  font-weight: 700;
+}
+
+.cat-nest-drawer__nest-lv em {
+  font-style: normal;
+  color: #b89f88;
+}
+
+.cat-nest-drawer__scene {
+  position: relative;
+  height: 160px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.cat-nest-drawer__scene > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cat-nest-drawer__scene-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0, 0, 0, 0.27);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cat-nest-drawer__cats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cat-nest-drawer__cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid #f7eadc;
+  background: #fff;
+  text-align: center;
+}
+
+.cat-nest-drawer__cat img {
+  width: 100%;
+  height: 68px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.cat-nest-drawer__cat strong {
+  font-size: 12px;
+  font-weight: 800;
+  color: #4f3622;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-nest-drawer__cat span {
+  font-size: 10px;
+  color: #8a6e58;
+}
+
+.cat-nest-drawer__cat em {
+  font-style: normal;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #fff0e0;
+  color: #ff9838;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.cat-nest-drawer__badges {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.cat-nest-drawer__badge {
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.cat-nest-drawer__badge > span:last-child {
+  font-size: 10px;
+  font-weight: 700;
+  color: #4f3622;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-nest-drawer__badge-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  border: 2px solid #fff;
+  background: #ffa000;
+  box-shadow: 0 4px 4px rgba(79, 54, 34, 0.13);
+  display: grid;
+  place-items: center;
+}
+
+.cat-nest-drawer__badge-circle.is-amber {
+  background: #ffa000;
+}
+
+.cat-nest-drawer__badge-circle.is-coral {
+  background: #ff5722;
+}
+
+.cat-nest-drawer__badge-circle.is-sky {
+  background: #03a9f4;
+}
+
+.cat-nest-drawer__badge-circle.is-pink {
+  background: #e91e63;
+}
+
+.cat-nest-drawer__actions {
+  display: flex;
+  gap: 14px;
+}
+
+.cat-nest-drawer__btn {
+  flex: 1;
+  height: 48px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  border-radius: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.13);
+  cursor: pointer;
+}
+
+.cat-nest-drawer__btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.cat-nest-drawer__btn.is-friend {
+  background: #5ec23a;
+  border-bottom-color: #479927;
+}
+
+.cat-nest-drawer__btn.is-invite {
+  background: #ff9838;
+  border-bottom-color: #e07315;
+}
+
+.cat-nest-drawer__btn img {
+  filter: brightness(0) invert(1);
+}
+
+.cat-nest-drawer__status {
+  margin: 0;
+  color: #c2410c;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .cat-nest-drawer__panel {
+    padding: 18px;
+    gap: 16px;
+    border-radius: 24px;
+  }
+
+  .cat-nest-drawer__cats {
+    gap: 6px;
+  }
+
+  .cat-nest-drawer__badges {
+    padding: 0;
+    gap: 4px;
+  }
+
+  .cat-nest-drawer__badge {
+    width: auto;
+    flex: 1;
+  }
+}

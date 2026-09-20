@@ -1,0 +1,94 @@
+{
+  "version": "v002",
+  "method": "Local FLUX Fill backing plates + articulated parts exported as PNG frames",
+  "assets": {
+    "island-windmill": {
+      "file": "island-windmill.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 12,
+      "width": 278,
+      "height": 272,
+      "padding": 2,
+      "action": "独立木叶片绕固定轴连续转动"
+    },
+    "house-cat": {
+      "file": "house-cat.png",
+      "columns": 8,
+      "rows": 6,
+      "count": 48,
+      "fps": 8,
+      "width": 328,
+      "height": 248,
+      "padding": 2,
+      "action": "门扇缓慢开启、停留、关闭；墙体屋顶固定"
+    },
+    "tree-round": {
+      "file": "tree-round.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 10,
+      "width": 140,
+      "height": 130,
+      "padding": 2,
+      "action": "六簇独立枝叶绕分支小幅摆动，树干根部固定"
+    },
+    "flags": {
+      "file": "flags.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 12,
+      "width": 280,
+      "height": 268,
+      "padding": 2,
+      "action": "三角旗绕绳结小幅摆动，木杆固定"
+    },
+    "boat": {
+      "file": "boat.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 8,
+      "width": 166,
+      "height": 160,
+      "padding": 2,
+      "action": "帆面绕桅顶小幅摆动，船体固定"
+    },
+    "tree-pine": {
+      "file": "tree-pine.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 10,
+      "width": 124,
+      "height": 124,
+      "padding": 2,
+      "action": "四簇松针绕枝干小幅摆动，树干固定"
+    },
+    "trees": {
+      "file": "trees.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 10,
+      "width": 292,
+      "height": 136,
+      "padding": 2,
+      "action": "粉树与绿树冠独立轻摆，树干固定"
+    },
+    "bushes": {
+      "file": "bushes.png",
+      "columns": 8,
+      "rows": 4,
+      "count": 32,
+      "fps": 10,
+      "width": 400,
+      "height": 198,
+      "padding": 2,
+      "action": "两侧花冠轻摆，根部树干固定"
+    }
+  }
+}

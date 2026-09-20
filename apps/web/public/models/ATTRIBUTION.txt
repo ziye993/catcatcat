@@ -1,0 +1,5 @@
+Kenney Cube Pets (kenney.nl) — cat.glb, fish.glb
+License: Creative Commons CC0 1.0 (see KENNEY-LICENSE.txt)
+
+Optional extra GLBs (same folder) replace built-in low-poly fallbacks:
+  tree.glb  rock.glb  house.glb  flower.glb

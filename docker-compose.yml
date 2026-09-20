@@ -1,0 +1,24 @@
+# 生产部署示例：连接你已有的 MySQL（不在 compose 里起数据库）
+# 开发阶段请直接用 npm run dev，不必 docker compose up
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-3001}:3001"
+    environment:
+      PORT: 3001
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-catcatcat}
+      SHARE_API_BASE: ${SHARE_API_BASE:-https://ziye993.cn:40014}
+      SHARE_API_BASE_FALLBACK: ${SHARE_API_BASE_FALLBACK:-}
+      SHARE_PUBLIC_BASE: ${SHARE_PUBLIC_BASE:-https://ziye993.cn:40014}
+      SHARE_ROOT: ${SHARE_ROOT:-CatCatCat}
+    restart: unless-stopped

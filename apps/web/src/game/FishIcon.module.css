@@ -1,0 +1,17 @@
+.icon {
+  display: inline-block;
+  vertical-align: -0.2em;
+  flex-shrink: 0;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+:global(.error) .icon {
+  margin-right: 0.15rem;
+}

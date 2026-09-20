@@ -1,0 +1,795 @@
+/* Team lobby — few-players (不分队) / crowded (分队) */
+
+.team-lobby {
+  --tl-ink: #3e2723;
+  --tl-muted: #8d7a77;
+  --tl-card: rgba(255, 253, 249, 0.99);
+  --tl-panel: #faf5ef;
+  --tl-line: #efe8e2;
+  --tl-coral: #ff8c69;
+  --tl-orange: #ff7a29;
+  --tl-ready: #22c55e;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: var(--tl-ink);
+  font-family: var(--font-ui, 'Nunito', system-ui, sans-serif);
+  background: linear-gradient(90deg, #ffebeb 0%, #fcf9ee 50%, #e9f5eb 100%);
+  overflow: hidden;
+}
+
+.team-lobby__particles {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 140, 105, 0.12), transparent 28%),
+    radial-gradient(circle at 88% 78%, rgba(142, 184, 90, 0.14), transparent 30%);
+}
+
+.team-lobby__loading {
+  margin: auto;
+  padding: 24px;
+  font-weight: 800;
+  color: var(--tl-muted);
+}
+
+.team-lobby__header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 40px;
+  gap: 16px;
+}
+
+.team-lobby__pill-btn,
+.team-lobby__leave,
+.team-lobby__invite-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid var(--tl-line);
+  background: #fff;
+  border-radius: 20px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--tl-ink);
+  cursor: pointer;
+}
+
+.team-lobby__brand {
+  text-align: center;
+}
+
+.team-lobby__brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 20px;
+}
+
+.team-lobby__brand-row strong {
+  font-family: var(--font-display, 'Bagel Fat One', cursive);
+  font-size: 32px;
+  font-weight: 400;
+  color: #4a3525;
+}
+
+.team-lobby__brand p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--tl-muted);
+}
+
+.team-lobby__profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 30px;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(6px);
+}
+
+.team-lobby__profile img {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+.team-lobby__profile strong {
+  display: block;
+  font-size: 14px;
+}
+
+.team-lobby__profile span {
+  font-size: 11px;
+  color: var(--tl-muted);
+  font-weight: 600;
+}
+
+.team-lobby__stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px 32px;
+}
+
+.team-lobby__card {
+  width: min(1060px, 100%);
+  height: min(640px, calc(100dvh - 140px));
+  background: var(--tl-card);
+  border: 2px solid rgba(74, 53, 37, 0.08);
+  border-radius: 32px;
+  box-shadow: 0 12px 32px rgba(44, 29, 21, 0.08);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.team-lobby--crowded .team-lobby__card {
+  width: min(1120px, 100%);
+  height: min(720px, calc(100dvh - 140px));
+}
+
+.team-lobby__columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 32px;
+}
+
+.team-lobby--crowded .team-lobby__columns {
+  grid-template-columns: 1fr 380px;
+}
+
+.team-lobby__left,
+.team-lobby__right {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.team-lobby__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.team-lobby__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-lobby__title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.team-lobby__badge {
+  background: var(--tl-orange);
+  color: #fff;
+  border-radius: 100px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.team-lobby__mode-tag {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tl-muted);
+}
+
+/* —— few-players：不分队扁平网格 —— */
+.team-lobby__grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-content: flex-start;
+  align-items: center;
+}
+
+.team-lobby__player {
+  width: 100px;
+  height: 112px;
+  background: #fff;
+  border: 1.2px solid var(--tl-line);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 4px 4px rgba(44, 29, 21, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.team-lobby__player.is-me {
+  border: 2px solid var(--tl-orange);
+}
+
+.team-lobby__player-av {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.team-lobby__player-av > img {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  object-fit: cover;
+  background: #fff;
+  display: block;
+}
+
+.team-lobby__crown {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border: 1px solid var(--tl-orange);
+  border-radius: 6px;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.team-lobby__crown img {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
+.team-lobby__player-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.team-lobby__player-meta strong {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.team-lobby__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d1c7c2;
+  flex-shrink: 0;
+}
+
+.team-lobby__dot.is-ready {
+  background: var(--tl-ready);
+}
+
+.team-lobby__invite-slot {
+  width: 100px;
+  height: 112px;
+  border: 1.5px dashed var(--tl-muted);
+  border-radius: 16px;
+  background: rgba(250, 245, 239, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--tl-muted);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* —— crowded：分队队伍行 —— */
+.team-lobby__teams {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.team-lobby__teams-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.team-lobby__team-row {
+  display: grid;
+  grid-template-columns: 6px 88px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid var(--tl-line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  min-height: 64px;
+}
+
+.team-lobby__team-bar {
+  width: 6px;
+  align-self: stretch;
+  border-radius: 4px;
+}
+
+.team-lobby__team-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.team-lobby__team-label strong {
+  font-size: 13px;
+}
+
+.team-lobby__team-label span {
+  font-size: 11px;
+  color: var(--tl-muted);
+  font-weight: 600;
+}
+
+.team-lobby__team-label span.is-full {
+  color: var(--tl-orange);
+}
+
+.team-lobby__team-avs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.team-lobby__team-av {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.team-lobby__team-av > img {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  object-fit: cover;
+  border: 1.5px solid var(--tl-line);
+  display: block;
+}
+
+.team-lobby__team-av.is-me > img {
+  border-color: var(--tl-orange);
+  box-shadow: 0 0 0 2px rgba(255, 122, 41, 0.25);
+}
+
+.team-lobby__team-av .team-lobby__crown {
+  top: -6px;
+  left: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  padding: 1px;
+}
+
+.team-lobby__team-av .team-lobby__crown img {
+  width: 9px;
+  height: 9px;
+}
+
+.team-lobby__empty-team {
+  font-size: 12px;
+  color: var(--tl-muted);
+}
+
+.team-lobby__join {
+  border: none;
+  background: transparent;
+  color: var(--tl-orange);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.team-lobby__join:disabled {
+  color: #c4b8b4;
+  cursor: not-allowed;
+}
+
+.team-lobby__join.is-muted {
+  color: var(--tl-muted);
+}
+
+.team-lobby__delete-team {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 1.5px solid #ff8c69;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.team-lobby__delete-team:hover {
+  background: #fff5f2;
+}
+
+.team-lobby__delete-team.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.team-lobby__player-popover {
+  position: fixed;
+  z-index: 70;
+  width: 180px;
+  transform: translate(-50%, calc(-100% - 10px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px solid #efe8e2;
+  background: #fff;
+  box-shadow: 0 8px 10px rgba(44, 29, 21, 0.08);
+}
+
+.team-lobby__popover-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-lobby__popover-player img {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  border: 1.5px solid #fff;
+  object-fit: cover;
+  box-shadow: 0 0 0 1.5px #efe8e2;
+}
+
+.team-lobby__popover-player strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #3e2723;
+}
+
+.team-lobby__popover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-lobby__popover-kick,
+.team-lobby__popover-friend {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.team-lobby__popover-kick {
+  background: #fecaca;
+  color: #ef4444;
+}
+
+.team-lobby__popover-friend {
+  background: #a7f3d0;
+  color: #10b981;
+}
+
+.team-lobby__popover-arrow {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.team-lobby__hint-toast {
+  margin: 8px 0 0;
+  text-align: center;
+  color: #c2410c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-lobby__teams-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding-top: 4px;
+}
+
+.team-lobby__create-team {
+  border: 1.5px dashed var(--tl-muted);
+  background: rgba(250, 245, 239, 0.4);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--tl-muted);
+  cursor: pointer;
+}
+
+.team-lobby__create-hint,
+.team-lobby__team-cap,
+.team-lobby__ready-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--tl-muted);
+}
+
+.team-lobby__ready-hint {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+/* —— 右侧共用 —— */
+.team-lobby__panel {
+  background: var(--tl-panel);
+  border: 1.5px solid var(--tl-line);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.team-lobby__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.team-lobby__panel h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.team-lobby__mode-pills {
+  display: flex;
+  gap: 8px;
+}
+
+.team-lobby__mode-pills button {
+  flex: 1;
+  border: none;
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #efe8e2;
+  color: var(--tl-muted);
+  cursor: pointer;
+}
+
+.team-lobby__mode-pills button.is-on {
+  background: var(--tl-coral);
+  color: #fff;
+}
+
+.team-lobby__mode-pills button:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.team-lobby__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--tl-muted);
+  font-weight: 600;
+}
+
+.team-lobby__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tl-line);
+  font-size: 13px;
+}
+
+.team-lobby__row span {
+  color: var(--tl-muted);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.team-lobby__row select {
+  border: none;
+  background: transparent;
+  font-weight: 800;
+  color: var(--tl-ink);
+  max-width: 160px;
+  font-size: 13px;
+}
+
+.team-lobby__chat {
+  flex: 1;
+  min-height: 0;
+}
+
+.team-lobby__chat-feed {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.team-lobby__chat-feed strong {
+  color: var(--tl-orange);
+  margin-right: 6px;
+}
+
+.team-lobby__chat-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fff;
+  border: 1.5px solid var(--tl-line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: var(--tl-muted);
+  font-size: 13px;
+}
+
+.team-lobby__error {
+  margin: 0;
+  color: #c45c3a;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.team-lobby__footer {
+  border-top: 1.5px solid var(--tl-line);
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.team-lobby__leave {
+  border: none;
+  background: transparent;
+  color: var(--tl-muted);
+  box-shadow: none;
+}
+
+.team-lobby__start {
+  border: none;
+  border-bottom: 4px solid var(--tl-orange);
+  background: var(--tl-coral);
+  color: #fff;
+  border-radius: 28px;
+  padding: 16px 48px;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 8px rgba(255, 140, 105, 0.25);
+}
+
+.team-lobby__start:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.team-lobby__invite-btn {
+  border-color: var(--tl-coral);
+  color: var(--tl-coral);
+  font-weight: 800;
+}
+
+.team-lobby__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 960px) {
+  .team-lobby__columns {
+    grid-template-columns: 1fr;
+  }
+
+  .team-lobby__card {
+    height: auto;
+    max-height: none;
+  }
+
+  .team-lobby__header {
+    padding: 16px;
+  }
+
+  .team-lobby__brand-row strong {
+    font-size: 22px;
+  }
+
+  .team-lobby__start {
+    padding: 12px 24px;
+    font-size: 16px;
+  }
+
+  .team-lobby__team-row {
+    grid-template-columns: 6px 72px 1fr auto;
+    grid-template-rows: auto auto;
+  }
+
+  .team-lobby__join {
+    grid-column: 2 / 3;
+    justify-self: start;
+  }
+
+  .team-lobby__delete-team {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
