@@ -165,6 +165,7 @@ export type HeroDto = {
   agility: number;
   stamina: number;
   luck: number;
+  modelUrl: string;
   fixedAnims: Record<string, string>;
 };
 

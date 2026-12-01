@@ -3,17 +3,37 @@ type Point = { x: number; y: number };
 // A single low-frequency height field: successive thresholds form nested,
 // continuous colour bands rather than independently scattered paint spots.
 const STEP = 28;
-const WIDTH = 112;
-const HEIGHT = 72;
-const PAD = 280;
+// Fixed world-space size, NOT a fraction of island bounds. Extra cells close
+// marching-squares paths outside the visible tile, never on its visible edges.
+export const CONTOUR_TILE_SIZE = 3136;
+const PAD = STEP * 2;
+const WIDTH = CONTOUR_TILE_SIZE / STEP + 4;
+const HEIGHT = WIDTH;
+
+// Seeded periodic noise stays stable across saves and matches at tile seams.
+// Unlike crossing sine waves, it does not arrange hilltops in regular rows.
+function noise(x: number, y: number, cells: number, seed: number) {
+  const u=x/CONTOUR_TILE_SIZE*cells,v=y/CONTOUR_TILE_SIZE*cells;
+  const ix=Math.floor(u),iy=Math.floor(v);
+  const fade=(t:number)=>t*t*t*(t*(t*6-15)+10);
+  const hash=(cx:number,cy:number)=>{
+    const wx=((cx%cells)+cells)%cells,wy=((cy%cells)+cells)%cells;
+    let h=Math.imul(wx+seed,374761393)^Math.imul(wy+seed,668265263);
+    h=Math.imul(h^(h>>>13),1274126177);
+    return ((h^(h>>>16))>>>0)/4294967295*2-1;
+  };
+  const tx=fade(u-ix),ty=fade(v-iy);
+  const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+  return mix(mix(hash(ix,iy),hash(ix+1,iy),tx),mix(hash(ix,iy+1),hash(ix+1,iy+1),tx),ty);
+}
 
 function elevation(x: number, y: number) {
-  const u = x + 85 * Math.sin(y / 260);
-  const v = y + 70 * Math.sin(x / 340);
-  return .5 + .17 * Math.sin(u / 200 + v / 300)
-    + .15 * Math.cos(v / 160 - u / 320)
-    + .08 * Math.sin(u / 390 - v / 135)
-    + .028 * Math.sin(u / 63 + v / 87);
+  // Uneven displacement and several hill sizes break up the underlying grid
+  // while retaining broad, connected bands instead of tiny scattered spots.
+  const u=x+340*noise(x,y,5,31)+110*noise(x,y,11,73);
+  const v=y+340*noise(x,y,5,97)+110*noise(x,y,11,137);
+  return .5+.32*noise(u,v,7,17)+.14*noise(u+173,v-291,11,53)
+    +.045*noise(u-317,v+119,19,113);
 }
 
 function contour(threshold: number) {

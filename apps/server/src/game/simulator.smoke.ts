@@ -44,8 +44,8 @@ const routeB = [
 ];
 
 const sim = new GameSimulator(map, [
-  { id: 'p1', nickname: 'A', color: '#f00', route: routeA },
-  { id: 'p2', nickname: 'B', color: '#0f0', route: routeB },
+  { id: 'p1', nickname: 'A', heroId: 'calico', color: '#f00', route: routeA },
+  { id: 'p2', nickname: 'B', heroId: 'custom_moon_cat', color: '#0f0', route: routeB },
 ]);
 
 let snap = sim.tick(0);
@@ -59,6 +59,13 @@ if (!snap.finished) {
 }
 if (snap.leaderboard.length < 1) {
   console.error('smoke failed: empty leaderboard');
+  process.exit(1);
+}
+if (
+  snap.leaderboard.find((entry) => entry.playerId === 'p1')?.heroId !== 'calico' ||
+  snap.leaderboard.find((entry) => entry.playerId === 'p2')?.heroId !== 'custom_moon_cat'
+) {
+  console.error('smoke failed: selected character identity changed during simulation');
   process.exit(1);
 }
 console.log(

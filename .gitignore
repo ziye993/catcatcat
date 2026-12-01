@@ -5,3 +5,5 @@ dist
 .DS_Store
 *.log
 apps/server/data/
+.tmp/
+*.blend1

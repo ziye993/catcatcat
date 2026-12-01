@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AtlasCategory, UpsertAtlasEntryRequest } from '@catcatcat/shared';
 import { ATLAS_CATEGORIES } from '@catcatcat/shared';
-import { preferPublicUrl, shareDelete, shareUpload } from '../share/client.js';
+import { preferPublicUrl, shareDelete, shareFetch, shareUpload } from '../share/client.js';
 import { requireAdmin } from '../auth/requireAdmin.js';
 import {
   createAtlasEntry,
@@ -44,6 +44,22 @@ function asCategory(raw: string | undefined): AtlasCategory | undefined {
 }
 
 export async function registerAtlasRoutes(app: FastifyInstance): Promise<void> {
+  app.get<{ Params: { code: string } }>('/atlas/model/:code', async (req, reply) => {
+    const entry = (await listAtlasEntries('character')).find((item) => item.code === req.params.code);
+    const modelUrl = entry?.assetVersions.model?.[0]?.url;
+    if (!modelUrl) return reply.code(404).send({ error: '角色模型不存在' });
+    try {
+      const response = await shareFetch(modelUrl);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      return reply
+        .header('Content-Type', 'model/gltf-binary')
+        .header('Cache-Control', 'public, max-age=300')
+        .send(bytes);
+    } catch (error) {
+      return reply.code(502).send({ error: error instanceof Error ? error.message : '模型读取失败' });
+    }
+  });
+
   app.get<{ Querystring: { category?: string } }>('/atlas', async (req) => {
     const category = asCategory(req.query.category);
     return { entries: await listAtlasEntries(category) };
@@ -112,16 +128,32 @@ export async function registerAtlasRoutes(app: FastifyInstance): Promise<void> {
       const slot = req.params.slot;
       const file = await req.file();
       if (!file) return reply.code(400).send({ error: '请选择资源文件' });
-      const mime = file.mimetype || 'application/octet-stream';
+      let mime = file.mimetype || 'application/octet-stream';
+      const model = slot === 'model';
+      if (model && !/\.glb$/i.test(file.filename)) return reply.code(400).send({error:'模型仅支持 GLB 文件，请将材质和贴图打包在模型中'});
       const imageOnly = slot === 'cover' || slot.startsWith('facing:');
-      if (!(imageOnly ? IMAGE_MIME : ANIMATION_MIME).has(mime)) {
+      if (!model && !(imageOnly ? IMAGE_MIME : ANIMATION_MIME).has(mime)) {
         return reply.code(400).send({
           error: imageOnly ? '该槽仅支持 png / jpg / webp / gif / svg' : '动画支持 png / jpg / webp / gif / svg / mp4 / webm',
         });
       }
       const buf = await file.toBuffer();
       if (buf.length > MAX_BYTES) return reply.code(400).send({ error: '文件不能超过 100MB' });
-      const ext = extFromMime(mime, file.filename);
+      if(model) {
+        if(buf.length<20||buf.toString('ascii',0,4)!=='glTF'||buf.readUInt32LE(4)!==2||buf.readUInt32LE(8)!==buf.length)
+          return reply.code(400).send({error:'无效的 GLB 2.0 模型文件'});
+        try {
+          const jsonLength=buf.readUInt32LE(12);
+          if(buf.readUInt32LE(16)!==0x4e4f534a||jsonLength>buf.length-20)throw new Error();
+          const data=JSON.parse(buf.toString('utf8',20,20+jsonLength));
+          if(data.asset?.version!=='2.0')throw new Error();
+          for(const resource of [...(data.buffers??[]),...(data.images??[])]) {
+            if(resource.uri&&!String(resource.uri).startsWith('data:'))throw new Error();
+          }
+        } catch {return reply.code(400).send({error:'模型数据无效或包含外部贴图，请导出为资源内嵌的 GLB 2.0'});}
+        mime='model/gltf-binary';
+      }
+      const ext = model ? '.glb' : extFromMime(mime, file.filename);
       const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}${ext}`;
       const safeSlot = slot.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 80);
       const dir = `atlas/${entry.category}/${entry.code}/${safeSlot}`;

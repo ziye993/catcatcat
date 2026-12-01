@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.25.0",
+    "@babylonjs/loaders": "^9.25.0",
     "@catcatcat/shared": "*",
     "canvg": "^4.0.3",
     "motion": "^12.43.0",
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/three": "^0.185.4",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.8.2",
     "vite": "^6.2.1"

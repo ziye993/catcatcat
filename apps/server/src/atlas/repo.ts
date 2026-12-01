@@ -11,6 +11,7 @@ import type {
 } from '@catcatcat/shared';
 import {
   FACING_8,
+  STORYBOOK_CATS,
   canonicalizeFixedAnimKey,
   canonicalizeFixedAnims,
   fixedAnimKeysFor,
@@ -148,6 +149,9 @@ export async function ensureAtlasTable(): Promise<void> {
 }
 
 function bindAssetUrl(entry: AtlasEntry, slot: string, url: string): AtlasEntry {
+  // Models coexist with image assets; their current URL is assetVersions.model[0].url.
+  // Do not bind a model to cover/facing slots or change existing rendering.
+  if(slot==='model')return entry;
   const next: AtlasEntry = {
     ...entry,
     facing8: { ...entry.facing8 },
@@ -610,16 +614,14 @@ const ROUTE_SEEDS: SeedDef[] = [
   { category: 'route', name: '玩耍区', code: 'play_zone', system: true, sortOrder: 70 },
 ];
 
-const CHARACTER_SEEDS: SeedDef[] = [
-  {
-    category: 'character',
-    name: '橘喵~',
-    code: 'orange',
-    coverUrl: '',
-    canInteract: false,
-    sortOrder: 1,
-  },
-];
+const CHARACTER_SEEDS: SeedDef[] = STORYBOOK_CATS.map((cat) => ({
+  category: 'character',
+  name: cat.name,
+  code: cat.id,
+  coverUrl: cat.avatar,
+  canInteract: false,
+  sortOrder: cat.sortOrder,
+}));
 
 async function upsertSeed(def: SeedDef): Promise<void> {
   const existing = await getAtlasEntryByCode(def.category, def.code);
@@ -672,7 +674,7 @@ async function reclassifyFoundationVsBuilding(): Promise<void> {
   );
 }
 
-/** Seed atlas + slim heroes down to atlas characters (orange only initially). */
+/** Seed the launch cast and retain all custom atlas characters. */
 export async function seedAtlasAndHeroes(): Promise<void> {
   await ensureAtlasTable();
   await reclassifyFoundationVsBuilding();
@@ -682,18 +684,9 @@ export async function seedAtlasAndHeroes(): Promise<void> {
   // Sync character atlas → heroes; deactivate heroes not in atlas
   const characters = await listAtlasEntries('character');
   for (const c of characters) {
-    await syncHeroFromCharacter(c, {
-      category: 'character',
-      name: c.name,
-      code: c.code,
-      breed: c.code === 'orange' ? '中华田园橘猫' : '待补充',
-      talent: c.code === 'orange' ? '极速冲刺 ⚡️' : '待补充',
-      coverUrl: c.coverUrl,
-      speed: 8,
-      agility: 6,
-      stamina: 7,
-      luck: 5,
-    });
+    // Preserve saved breed, talent and stats instead of resetting every cat to orange.
+    const builtin = STORYBOOK_CATS.find((cat) => cat.id === c.code);
+    await syncHeroFromCharacter({ ...c, coverUrl: c.coverUrl || builtin?.avatar || '' });
   }
   const codes = characters.map((c) => c.code);
   if (codes.length) {

@@ -6,12 +6,11 @@ import type {
   SupplyRuntime,
 } from '@catcatcat/shared';
 import { mapItemDef, mapItemLabel } from '@catcatcat/shared';
+import { drawCanvasCat } from '../core/catCanvasRenderer';
 import {
-  CAT_WALK_URL,
   decorAssetUrl,
   finishAssetUrl,
   getCachedImage,
-  getCatWalkSheet,
   loadImage,
   resolveBgUrl,
   spawnAssetUrl,
@@ -276,16 +275,7 @@ function drawDynamicWorld(
     const t = performance.now() / 1000;
     for (const cat of opts.cats) {
       const player = state.players.find((p) => p.id === cat.playerId);
-      drawCat(
-        ctx,
-        cat.playerId,
-        cat.x,
-        cat.y,
-        player?.color ?? '#333',
-        cat.status,
-        t,
-        state.config.catRadius ?? 12
-      );
+      drawCanvasCat(ctx, cat, player?.heroId, player?.color ?? '#a97448', t, state.config.catRadius ?? 12, player?.spawnId === opts.mySpawnId);
     }
   }
 }
@@ -624,115 +614,6 @@ function drawRouteOutsideDisks(
   ctx.globalAlpha = 1;
 }
 
-const CAT_WALK_COLS = 8;
-const CAT_WALK_FPS = 12;
-const catPrev = new Map<string, { x: number; y: number }>();
-const catFacing = new Map<string, number>();
-
-function facingFor(id: string, x: number, y: number): number {
-  const prev = catPrev.get(id);
-  catPrev.set(id, { x, y });
-  if (!prev) return catFacing.get(id) ?? 1;
-  const dx = x - prev.x;
-  if (Math.abs(dx) > 0.2) {
-    const dir = dx >= 0 ? 1 : -1;
-    catFacing.set(id, dir);
-    return dir;
-  }
-  return catFacing.get(id) ?? 1;
-}
-
-function drawCat(
-  ctx: CanvasRenderingContext2D,
-  playerId: string,
-  x: number,
-  y: number,
-  color: string,
-  status: CatState['status'],
-  t: number,
-  radius: number
-) {
-  const sheet = getCatWalkSheet();
-  if (sheet && status === 'moving') {
-    drawWalkSprite(ctx, sheet, playerId, x, y, color, t, radius);
-    return;
-  }
-
-  ctx.save();
-  let ox = x;
-  let oy = y;
-  if (status === 'playing') {
-    ox += Math.sin(t * 8) * 4;
-    oy += Math.abs(Math.sin(t * 10)) * -3;
-  }
-  ctx.translate(ox, oy);
-  if (status === 'fighting') {
-    ctx.rotate(Math.sin(t * 20) * 0.2);
-  }
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-radius * 0.66, -radius * 0.5);
-  ctx.lineTo(-radius, -radius * 1.33);
-  ctx.lineTo(-radius * 0.16, -radius * 0.83);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(radius * 0.66, -radius * 0.5);
-  ctx.lineTo(radius, -radius * 1.33);
-  ctx.lineTo(radius * 0.16, -radius * 0.83);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(-radius * 0.33, -radius * 0.08, radius * 0.18, 0, Math.PI * 2);
-  ctx.arc(radius * 0.33, -radius * 0.08, radius * 0.18, 0, Math.PI * 2);
-  ctx.fill();
-  if (status === 'collecting') {
-    drawFishIcon(ctx, 0, -radius * 1.8, 7);
-  }
-  if (status === 'playing') {
-    ctx.fillStyle = 'rgba(255,140,160,0.9)';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('♥', 0, -radius * 1.7);
-  }
-  ctx.restore();
-}
-
-function drawWalkSprite(
-  ctx: CanvasRenderingContext2D,
-  sheet: HTMLCanvasElement,
-  playerId: string,
-  x: number,
-  y: number,
-  color: string,
-  t: number,
-  radius: number
-) {
-  const fw = Math.max(1, Math.floor(sheet.width / CAT_WALK_COLS));
-  const fh = sheet.height;
-  const seed = playerId.split('').reduce((n, ch) => n + ch.charCodeAt(0), 0);
-  const frame = Math.floor(t * CAT_WALK_FPS + seed) % CAT_WALK_COLS;
-  const destH = radius * 8;
-  const destW = destH * (fw / fh);
-  const face = facingFor(playerId, x, y);
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = color;
-  ctx.globalAlpha = 0.5;
-  ctx.beginPath();
-  ctx.ellipse(0, destH * 0.28, destW * 0.36, destH * 0.08, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.scale(face, 1);
-  ctx.drawImage(sheet, frame * fw, 0, fw, fh, -destW / 2, -destH * 0.72, destW, destH);
-  ctx.restore();
-}
-
 /** Canvas 上的小鱼干剪影 */
 function drawFishIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   ctx.save();
@@ -789,3 +670,4 @@ function roundRect(
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+

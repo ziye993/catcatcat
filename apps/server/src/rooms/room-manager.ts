@@ -40,6 +40,7 @@ type Player = {
   rankSeed: number;
   userId: string | null;
   avatarUrl: string;
+  heroId: string | null;
   heroName: string;
   title: string;
   loadProgress: number;
@@ -154,7 +155,10 @@ export class RoomManager {
         if (meta) {
           player.userId = meta.userId;
           player.avatarUrl = meta.avatarUrl;
-          player.heroName = meta.heroName;
+          if (room.phase === 'matchmaking' || room.phase === 'prep') {
+            player.heroId = meta.heroId;
+            player.heroName = meta.heroName;
+          }
           player.title = meta.title;
         }
         return this.buildState(room, player.id);
@@ -192,6 +196,7 @@ export class RoomManager {
       rankSeed: Math.random(),
       userId: meta?.userId ?? null,
       avatarUrl: meta?.avatarUrl || FALLBACK_AVATAR,
+      heroId: meta?.heroId ?? null,
       heroName: meta?.heroName || '猫猫选手',
       title: meta?.title || '猫猫选手',
       loadProgress: 0,
@@ -569,6 +574,7 @@ export class RoomManager {
     const simPlayers = [...room.players.values()].map((p) => ({
       id: p.id,
       nickname: p.nickname,
+      heroId: p.heroId,
       color: p.color,
       route: p.route!,
     }));
@@ -613,6 +619,7 @@ export class RoomManager {
       return {
         userId: p?.userId ?? null,
         nickname: e.nickname,
+        heroId: e.heroId,
         color: p?.color ?? null,
         spawnId: p?.spawnId ?? null,
         fishFinal: e.fish,
@@ -680,6 +687,7 @@ export class RoomManager {
     const players: PlayerPublic[] = sorted.map((p) => ({
       id: p.id,
       nickname: p.nickname,
+      heroId: p.heroId,
       color: p.color,
       spawnId: p.spawnId,
       prepReady: p.prepReady,

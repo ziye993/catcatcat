@@ -1,0 +1,49 @@
+{
+  "heroId": "black",
+  "colorSpace": "sRGB",
+  "source": "master.png",
+  "sourceSha256": "9b10622c348854a7ccd3aca6b77d7068c6826105b7bf0f1f3443aebcabb07deb",
+  "method": "Dominant opaque source colors, quantized RGB bins; reference palette only, no runtime recoloring",
+  "colors": [
+    {
+      "hex": "#2e2731",
+      "sampleCount": 12381
+    },
+    {
+      "hex": "#231d24",
+      "sampleCount": 3402
+    },
+    {
+      "hex": "#1a1519",
+      "sampleCount": 2382
+    },
+    {
+      "hex": "#383347",
+      "sampleCount": 1960
+    },
+    {
+      "hex": "#514653",
+      "sampleCount": 1644
+    },
+    {
+      "hex": "#463b49",
+      "sampleCount": 1453
+    },
+    {
+      "hex": "#221a1e",
+      "sampleCount": 569
+    },
+    {
+      "hex": "#473539",
+      "sampleCount": 547
+    },
+    {
+      "hex": "#554d67",
+      "sampleCount": 495
+    },
+    {
+      "hex": "#1e1a22",
+      "sampleCount": 455
+    }
+  ]
+}

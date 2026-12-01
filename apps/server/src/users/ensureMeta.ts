@@ -1,4 +1,5 @@
 import type { RowDataPacket } from 'mysql2';
+import { STORYBOOK_CATS } from '@catcatcat/shared';
 import { getPool } from '../db.js';
 import { publicShareUrl } from '../share/client.js';
 import { SEED_PASSWORD_HASH, SEED_USERS } from './seed.js';
@@ -274,21 +275,16 @@ export async function ensureMetaSchemaAndSeed(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
 
-  const heroesSeed = [
-    ['orange', '橘喵~', '中华田园橘猫', '极速冲刺 ⚡️', '', 8, 6, 7, 5, 1],
-  ] as const;
-  for (const [id, name, breed, talent, avatar, speed, agility, stamina, luck, sort] of heroesSeed) {
+  for (const hero of STORYBOOK_CATS) {
     await p.query(
       `INSERT INTO heroes (id, name, breed, talent, avatar_url, speed, agility, stamina, luck, sort_order, is_active)
        VALUES (:id, :name, :breed, :talent, :avatar, :speed, :agility, :stamina, :luck, :sort, 1)
-       ON DUPLICATE KEY UPDATE name=VALUES(name), breed=VALUES(breed), talent=VALUES(talent),
-         speed=VALUES(speed), agility=VALUES(agility),
-         stamina=VALUES(stamina), luck=VALUES(luck), sort_order=VALUES(sort_order), is_active=1`,
-      { id, name, breed, talent, avatar, speed, agility, stamina, luck, sort },
+       ON DUPLICATE KEY UPDATE
+         avatar_url=IF(avatar_url = '', VALUES(avatar_url), avatar_url), is_active=1`,
+      { ...hero, sort: hero.sortOrder },
     );
   }
-  // Deactivate legacy multi-hero seeds; atlas character list is source of truth
-  await p.query(`UPDATE heroes SET is_active = 0 WHERE id <> 'orange'`);
+  // Atlas synchronization below preserves the complete cast and custom characters.
 
   await p.query(`
     CREATE TABLE IF NOT EXISTS matches (

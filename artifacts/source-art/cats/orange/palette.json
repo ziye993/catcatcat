@@ -1,0 +1,49 @@
+{
+  "heroId": "orange",
+  "colorSpace": "sRGB",
+  "source": "master.png",
+  "sourceSha256": "3fd770661a80bf7fee56cf678e3f5755d001232b918944cf0b7228ef4ca12b21",
+  "method": "Dominant opaque source colors, quantized RGB bins; reference palette only, no runtime recoloring",
+  "colors": [
+    {
+      "hex": "#ce702f",
+      "sampleCount": 5033
+    },
+    {
+      "hex": "#eb954a",
+      "sampleCount": 2384
+    },
+    {
+      "hex": "#f2d0af",
+      "sampleCount": 1970
+    },
+    {
+      "hex": "#b15825",
+      "sampleCount": 1808
+    },
+    {
+      "hex": "#b86632",
+      "sampleCount": 1330
+    },
+    {
+      "hex": "#d5894c",
+      "sampleCount": 1301
+    },
+    {
+      "hex": "#b0501b",
+      "sampleCount": 1164
+    },
+    {
+      "hex": "#d5ae8e",
+      "sampleCount": 1080
+    },
+    {
+      "hex": "#f0ae6f",
+      "sampleCount": 979
+    },
+    {
+      "hex": "#e7873a",
+      "sampleCount": 870
+    }
+  ]
+}

@@ -303,11 +303,19 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
   }, []);
 
   function toPoint(event: { clientX: number; clientY: number }) {
-    const fromScene = sceneRef.current?.pick(event.clientX, event.clientY);
-    if (fromScene) return fromScene;
+    const town = sceneRef.current;
+    if (town) return town.pick(event.clientX, event.clientY);
     const svg = svgRef.current;
     if (!svg) return null;
     return clientToSvgPoint(event.clientX, event.clientY, svg);
+  }
+
+  // The projected SVG only covers the original map rectangle. Route input through
+  // the whole stage so enlarged islands and buildings outside it stay editable.
+  function isCanvasTarget(target: EventTarget) {
+    return target instanceof Node && (
+      target === wrapRef.current || target === canvasRef.current || svgRef.current?.contains(target)
+    );
   }
 
   function startViewDrag(event: PointerEvent) {
@@ -400,7 +408,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
     return null;
   }
 
-  function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button === 1 || event.button === 2 || tool === 'pan' || spaceHeldRef.current) {
       startViewDrag(event);
       return;
@@ -544,7 +552,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
     return (Math.atan2(point.y - center.y, point.x - center.x) * 180) / Math.PI;
   }
 
-  function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     if (moveViewDrag(event)) return;
     const point = toPoint(event);
     if (point) setCursor(point);
@@ -617,7 +625,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
     }
   }
 
-  function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
     if (endViewDrag(event)) return;
     if ((tool === 'river' || tool === 'road') && drawingRef.current) {
       drawingRef.current = false;
@@ -704,7 +712,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
     return selected?.kind === 'river' ? layout.rivers.find((item) => item.uid === selected.uid) ?? null : null;
   }
 
-  function handleDoubleClick(event: MouseEvent<SVGSVGElement>) {
+  function handleDoubleClick(event: MouseEvent<HTMLDivElement>) {
     if (tool !== 'select') return;
     const point = toPoint(event);
     const river = currentRiver();
@@ -867,7 +875,7 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
     if (!canvas || !overlay) return;
     let town: TownScene;
     try {
-      town = createTownScene(canvas, overlay, { freeOrbit: true });
+      town = createTownScene(canvas, overlay, { freeOrbit: true, showMarkers: true });
     } catch {
       queueMicrotask(() => setSceneError('无法启动 3D 场景，请启用浏览器硬件加速后刷新。'));
       return;
@@ -1177,22 +1185,30 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
         <div
           ref={wrapRef}
           className="arrange-stage"
+          style={{
+            cursor:
+              tool === 'pan' || spaceHeldRef.current
+                ? 'grab'
+                : tool === 'river' || tool === 'road' || tool === 'stamp'
+                  ? 'crosshair'
+                  : 'default',
+          }}
           onPointerDown={(event) => {
-            if (canvasTab !== 'place') return;
-            if (event.button === 1 || event.button === 2 || tool === 'pan' || spaceHeldRef.current) startViewDrag(event);
-            else if (event.button === 0 && event.target === canvasRef.current) {
-              setSelected(null);
-              setSelectedKnot(null);
-            }
+            if (canvasTab !== 'place' || !isCanvasTarget(event.target)) return;
+            handlePointerDown(event);
           }}
           onPointerMove={(event) => {
-            if (canvasTab === 'place') moveViewDrag(event);
+            if (canvasTab === 'place') handlePointerMove(event);
           }}
           onPointerUp={(event) => {
-            if (canvasTab === 'place') endViewDrag(event);
+            if (canvasTab === 'place') handlePointerUp(event);
           }}
           onPointerCancel={(event) => {
-            if (canvasTab === 'place') endViewDrag(event);
+            if (canvasTab === 'place') handlePointerUp(event);
+          }}
+          onPointerLeave={() => setCursor(null)}
+          onDoubleClick={(event) => {
+            if (canvasTab === 'place' && isCanvasTarget(event.target)) handleDoubleClick(event);
           }}
           onContextMenu={(event) => event.preventDefault()}
         >
@@ -1208,19 +1224,8 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
             width={TERRAIN_BOUNDS.right - TERRAIN_BOUNDS.x}
             height={TERRAIN_BOUNDS.bottom - TERRAIN_BOUNDS.y}
             className={cn('arrange-svg', canvasTab === 'coast' && 'arrange-hidden')}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-            onDoubleClick={handleDoubleClick}
             style={{
               visibility: 'hidden',
-              cursor:
-                tool === 'pan' || spaceHeldRef.current
-                  ? 'grab'
-                  : tool === 'river' || tool === 'road' || tool === 'stamp'
-                    ? 'crosshair'
-                    : 'default',
             }}
           >
             <path
@@ -1475,6 +1480,14 @@ export function MapEditor({ initial, onSave, onCancel }: Props) {
           <PropRow label="图层" value={selectedLayer} />
           {selectedSprite ? (
             <>
+              <div className="arrange-prop-row">
+                <span className="arrange-prop-label">显示资源</span>
+                <select aria-label="建筑显示资源" value="image" disabled>
+                  <option value="image">图片 / 动图（当前）</option>
+                  <option value="model">3D 模型（暂未启用）</option>
+                </select>
+              </div>
+              <p className="atlas-hint">模型可在图鉴的「模型上传」中管理。此处暂为入口，模型摆放与资源切换后续开放，当前仍使用图片 / 动图。</p>
               <div className="arrange-prop-row">
                 <span className="arrange-prop-label">八向旋转</span>
                 <div className="arrange-dirs">

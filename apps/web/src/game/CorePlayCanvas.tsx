@@ -25,6 +25,8 @@ import { TerrainPaint } from '../core/TerrainPaint';
 import { terrainPaintBounds, resolveIslands } from '../core/terrain';
 import { layoutHasBakedTownArt } from '../core/townLayout';
 import { FishIcon } from './FishIcon';
+import type { CatPose } from '../core/CatMarker';
+import { preloadCatAssets } from '../core/catAssets';
 import styles from './CorePlayCanvas.module.css';
 
 type Props = {
@@ -125,13 +127,14 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
     return saved ? saved !== 'off' : !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
   const [following, setFollowing] = useState(true);
+  const [cameraAngle, setCameraAngle] = useState(-Math.PI / 2);
   const [tick, setTick] = useState(0);
-  const gesture = useRef<{ id: number; x: number; y: number; mode: 'draw' | 'rotate' | 'pan' } | null>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; mode: 'draw' | 'rotate' | 'pan'; rotateDrag: number } | null>(null);
   const followingRef = useRef(following);
   followingRef.current = following;
   const endStrokeRef = useRef(() => {});
   const draftRef = useRef<Draft>(emptyDraft(null));
-  const prevCat = useRef(new Map<string, { x: number; y: number; angle: number; status?: CatState['status'] }>());
+  const prevCat = useRef(new Map<string, CatPose>());
 
   function syncLiveCats() {
     const cur = latest.current;
@@ -149,12 +152,20 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
         y: p.y,
         angle: Number.isFinite(angle) ? angle : prev?.angle ?? 0,
         status: cat.status,
+        fish: cat.fish,
+        speedBoostPercent: cat.speedBoostPercent,
       });
     }
   }
 
   const mySpawn = state.elements.spawns.find((s) => s.id === mySpawnId) ?? null;
   const me = state.players.find((p) => p.spawnId === mySpawnId) ?? null;
+  const heroRoster = state.players.map(player => `${player.id}:${player.heroId}`).join(',');
+  useEffect(() => {
+    void preloadCatAssets(state.players.map(player => player.heroId));
+    const active = new Set(state.players.map(player => player.id));
+    for (const id of prevCat.current.keys()) if (!active.has(id)) prevCat.current.delete(id);
+  }, [heroRoster, state.players.length]);
 
   function collectRoutes() {
     const cur = latest.current;
@@ -271,11 +282,20 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space') return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (latest.current.followEnabled) setFollowing(true);
+        return;
+      }
+      if (e.code !== 'KeyQ' && e.code !== 'KeyE') return;
+      const town=sceneRef.current;
+      if (!town) return;
       e.preventDefault();
-      if (latest.current.followEnabled) setFollowing(true);
+      const step=e.code==='KeyQ'?-Math.PI/4:Math.PI/4;
+      town.camera.alpha=Math.round(town.camera.alpha/(Math.PI/4))*(Math.PI/4)+step;
+      setCameraAngle(town.camera.alpha);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -468,7 +488,7 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
     }
     event.preventDefault();
     setFollowing(false);
-    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, mode };
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, mode, rotateDrag: 0 };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -482,7 +502,13 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
       const p = town.pick(event.clientX, event.clientY);
       if (p) extendStroke(p);
     } else if (g.mode === 'rotate') {
-      town.camera.alpha -= dx * 0.006;
+      g.rotateDrag += dx;
+      const steps=Math.trunc(g.rotateDrag/48);
+      if (steps) {
+        town.camera.alpha=Math.round(town.camera.alpha/(Math.PI/4))*(Math.PI/4)-steps*Math.PI/4;
+        g.rotateDrag-=steps*48;
+        setCameraAngle(town.camera.alpha);
+      }
       if (dy) {
         const a = town.camera.alpha;
         const scale = town.camera.radius / event.currentTarget.clientHeight;
@@ -547,6 +573,11 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
           moving,
           mark: i + 1,
           color: player?.color,
+          heroId: player?.heroId,
+          nickname: player?.nickname,
+          isSelf: playerId === (me?.id ?? followPlayerId),
+          fish: live?.fish,
+          speedBoostPercent: live?.speedBoostPercent,
           status: live?.status ?? pose?.status ?? 'moving',
         };
       });
@@ -568,11 +599,14 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
           moving: false,
           mark: i + 1,
           color: player.color,
+          heroId: player.heroId,
+          nickname: player.nickname,
+          isSelf: player.id === (me?.id ?? followPlayerId),
           status: 'moving' as const,
         },
       ];
     });
-  }, [catRosterKey, catStatusKey, state.phase, state.players, state.elements.spawns, state.width, state.height, me?.id]);
+  }, [catRosterKey, catStatusKey, state.phase, state.players, state.elements.spawns, state.width, state.height, me?.id, followPlayerId]);
 
   const maxLen = state.config.initialFish * state.config.pxPerFish;
   const routePx = pathLength(toRoomPath(draftRef.current.path, draftRef.current.complete));
@@ -617,8 +651,8 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
           style={{ cursor }}
         />
         <svg ref={overlayRef} className={styles.overlay} aria-label="猫咪角色">
-          {overlayCats.map(({ key, playerId, ...cat }) => (
-            <CatMarker key={key} playerId={playerId} posesRef={prevCat} {...cat} />
+          {[...overlayCats].sort((a, b) => Number(a.isSelf) - Number(b.isSelf) || a.y - b.y).map(({ key, playerId, ...cat }) => (
+            <CatMarker key={key} playerId={playerId} cameraAngle={cameraAngle} posesRef={prevCat} crowded={overlayCats.length > 15} animated={animated} {...cat} />
           ))}
         </svg>
         <div className={styles.tools}>
@@ -637,7 +671,7 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
           <button type="button" aria-pressed={viewMode} onClick={() => setViewMode((v) => !v)}>
             {viewMode ? '返回画线' : '移动视角'}
           </button>
-          <button type="button" onClick={() => sceneRef.current?.reset()}>
+          <button type="button" onClick={() => {sceneRef.current?.reset();setCameraAngle(-Math.PI/2);}}>
             复位视角
           </button>
           <button type="button" aria-label="放大地图" onClick={() => sceneRef.current?.zoom(0.8)}>
@@ -653,7 +687,7 @@ export const CorePlayCanvas = memo(function CorePlayCanvas({
           )}
         </div>
         <div className={styles.help}>
-          <span className={styles.wide}>左键画线 · 右键旋转 · 中键 / Shift 拖动平移 · 滚轮缩放</span>
+          <span className={styles.wide}>左键画线 · Q/E 或右键拖动旋转 45° · 中键 / Shift 拖动平移 · 滚轮缩放</span>
           <span className={styles.narrow}>{viewMode ? '单指拖动旋转 · ＋ / − 缩放' : '单指画线 · 点击「移动视角」旋转'}</span>
         </div>
         {followEnabled && (

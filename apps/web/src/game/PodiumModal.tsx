@@ -1,8 +1,11 @@
+import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { TargetAndTransition, Transition } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import type { LeaderboardEntry } from '@catcatcat/shared';
 import styles from './PodiumModal.module.css';
+import { HeroPortrait } from '../pages/HeroPortrait';
+import { CAT_HERO_IDS, preloadCatAssets } from '../core/catAssets';
 import {
   resultButtonsEnter,
   resultCardVariants,
@@ -23,7 +26,6 @@ type Category = {
   key: 'fish' | 'speed' | 'party';
   emoji: string;
   title: string;
-  art: string;
   rankingPath: string;
   pick: (board: LeaderboardEntry[]) => LeaderboardEntry | null;
   stats: (entry: LeaderboardEntry | null) => { label: string; value: string }[];
@@ -41,7 +43,6 @@ const CATEGORIES: Category[] = [
     key: 'fish',
     emoji: '🐟',
     title: '鱼干大王',
-    art: 'https://ziye993.cn:40014/static/share/CatCatCat/media/design/figma/result-card-1.png',
     rankingPath: '/ranking/fish',
     pick: (board) =>
       [...board].sort((a, b) => b.fish - a.fish || a.rank - b.rank)[0] ?? null,
@@ -54,7 +55,6 @@ const CATEGORIES: Category[] = [
     key: 'speed',
     emoji: '⚡',
     title: '闪电飞毛腿',
-    art: 'https://ziye993.cn:40014/static/share/CatCatCat/media/design/figma/result-card-2.png',
     rankingPath: '/ranking/speed',
     pick: (board) => {
       const finished = board.filter((e) => e.finishTime != null);
@@ -70,7 +70,6 @@ const CATEGORIES: Category[] = [
     key: 'party',
     emoji: '🌟',
     title: '派对之星',
-    art: 'https://ziye993.cn:40014/static/share/CatCatCat/media/design/figma/result-card-3.png',
     rankingPath: '/ranking/party',
     pick: (board) => board.find((e) => e.rank === 1) ?? board[0] ?? null,
     stats: (e) => [
@@ -89,6 +88,10 @@ const FLOAT_EMOJIS = [
   { ch: '🍀', style: { left: '5%', top: '82%' } },
 ];
 
+function hasCatArt(heroId: string | null | undefined): heroId is string {
+  return CAT_HERO_IDS.some((id) => id === heroId);
+}
+
 /** 对局结束结算：Figma game-result-screen (57:351) 三分类卡片 */
 export function PodiumModal({
   leaderboard,
@@ -100,6 +103,12 @@ export function PodiumModal({
 }: Props) {
   const navigate = useNavigate();
   const reduced = useReducedMotion();
+  const ownResult = leaderboard.find((entry) => entry.playerId === myPlayerId);
+
+  useEffect(() => {
+    const heroIds = leaderboard.map((entry) => entry.heroId).filter(hasCatArt);
+    void preloadCatAssets([...new Set(heroIds)], 'hero');
+  }, [leaderboard]);
 
   function motionProps(preset: {
     initial: TargetAndTransition;
@@ -146,17 +155,23 @@ export function PodiumModal({
             return (
               <motion.article
                 key={cat.key}
-                className={styles.card}
+                className={`${styles.card} ${styles[`card_${cat.key}`]}`}
                 custom={i}
                 variants={resultCardVariants}
                 initial={reduced ? false : 'hidden'}
                 animate="show"
               >
-                <img className={styles.cardArt} src={cat.art} alt="" />
                 <div className={styles.cardWash} />
                 <div className={styles.cardHeader}>
                   <span aria-hidden>{cat.emoji}</span>
                   <span>{cat.title}</span>
+                </div>
+                <div className={styles.cardPortrait}>
+                  {hasCatArt(winner?.heroId) ? (
+                    <HeroPortrait heroId={winner.heroId} action="Victory" label={`${winner.nickname}的猫咪正在庆祝`} />
+                  ) : (
+                    <span className={styles.emptyAward} aria-label={winner ? '优胜选手' : '虚位以待'}>{cat.emoji}</span>
+                  )}
                 </div>
                 <div className={styles.winnerInfo}>
                   <div className={styles.nameRow}>
@@ -164,12 +179,7 @@ export function PodiumModal({
                     <span className={`${styles.name}${isMe ? ` ${styles.nameMe}` : ''}`}>
                       {winner ? `${winner.nickname}${isMe ? ' (你)' : ''}` : '虚位以待'}
                     </span>
-                    <img
-                      src="https://ziye993.cn:40014/static/share/CatCatCat/media/design/figma/result-crown.svg"
-                      alt=""
-                      width={22}
-                      height={22}
-                    />
+                    <span aria-hidden>👑</span>
                   </div>
                   <div className={styles.stats}>
                     {stats.map((s) => (
@@ -191,6 +201,15 @@ export function PodiumModal({
             );
           })}
         </div>
+
+        {ownResult && hasCatArt(ownResult.heroId) && (
+          <div className={styles.ownResult}>
+            <HeroPortrait heroId={ownResult.heroId} action={ownResult.rank <= 3 ? 'Victory' : 'Defeat'} stage={false}
+              className={styles.ownPortrait} label={ownResult.rank <= 3 ? '你的猫咪开心庆祝' : '你的猫咪准备下一次挑战'} />
+            <div><strong>{ownResult.rank <= 3 ? '好样的，猫咪伙伴！' : '下次一起跑得更好！'}</strong>
+              <p>本局第 {ownResult.rank} 名 · 收获 {ownResult.fish} 个小鱼干</p></div>
+          </div>
+        )}
 
         <motion.div className={styles.actions} {...motionProps(resultButtonsEnter)}>
           <button type="button" className={`cozy-ghost ${styles.btn}`} onClick={onLobby}>

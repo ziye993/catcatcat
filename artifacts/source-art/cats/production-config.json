@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "version": "storybook-v1",
+  "reviewStatus": "candidate",
+  "sourceRoot": "artifacts/source-art/cats",
+  "outputRoot": "apps/web/public/assets/cats",
+  "reviewRoot": "artifacts/source-art/cats",
+  "portraitCrop": {"left": 0.36, "top": 0, "right": 1, "bottom": 0.64},
+  "cats": ["orange", "black", "siamese", "white", "gray", "calico"],
+  "directions": ["E", "SE", "S", "SW", "W", "NW", "N", "NE"],
+  "game": {
+    "logicalSize": 128,
+    "pivot": {"x": 64, "y": 115},
+    "targetHeight": 97,
+    "targetWidth": 114,
+    "displayWidth": 74,
+    "padding": 4,
+    "maxAtlasSize": 4096,
+    "quality": 76,
+    "alphaQuality": 100,
+    "idleFrames": 6,
+    "idleDurationMs": 4200,
+    "keyPoseFrames": 6,
+    "frameCounts": {"Idle": 6, "Collect": 8, "Play": 8, "Rob": 8, "Hit": 6, "Boost": 8, "Finish": 8, "Victory": 8, "Defeat": 8, "Entrance": 6, "Selected": 6, "LookAround": 6, "Bump": 6, "Tired": 6, "Emote": 6}
+  },
+  "hero": {
+    "logicalSize": 1024,
+    "pivot": {"x": 512, "y": 920},
+    "displayWidth": 1024,
+    "padding": 4,
+    "maxAtlasSize": 4096,
+    "quality": 88,
+    "splitByAction": true
+  },
+  "cleanup": {
+    "subjectAlphaThreshold": 64,
+    "subjectEdgePadding": 4,
+    "opaqueAlphaThreshold": 240,
+    "alphaThreshold": 12,
+    "componentRelativeMin": 0.0015,
+    "componentAbsoluteMin": 8,
+    "minimumOpaquePixels": 100,
+    "minimumTransparentFraction": 0.03
+  },
+  "sources": {
+    "master": {
+      "file": "master.png", "columns": 4, "rows": 4,
+      "cells": [
+        {"action": "Idle", "direction": "E"},
+        {"action": "Idle", "direction": "SE"},
+        {"action": "Idle", "direction": "S"},
+        {"action": "Idle", "direction": "SW"},
+        {"action": "Idle", "direction": "W"},
+        {"action": "Idle", "direction": "NW"},
+        {"action": "Idle", "direction": "N"},
+        {"action": "Idle", "direction": "NE"},
+        {"action": "Collect", "direction": "SE", "durationMs": 1500, "event": "collect", "eventFrame": 3},
+        {"action": "Play", "direction": "SE", "durationMs": 2400, "event": "play", "eventFrame": 3},
+        {"action": "Rob", "direction": "SE", "durationMs": 1000, "event": "rob", "eventFrame": 3},
+        {"action": "Hit", "direction": "SE", "durationMs": 650},
+        {"action": "Finish", "direction": "SE", "durationMs": 2100, "event": "finish", "eventFrame": 3},
+        {"action": "Victory", "direction": "SE", "durationMs": 3000},
+        {"action": "Defeat", "direction": "SE", "durationMs": 2500},
+        {"action": "Emote", "direction": "SE", "durationMs": 2200}
+      ]
+    },
+    "run": {"file": "run.png", "columns": 8, "rows": 8, "durationMs": 800, "preserveVerticalMotion": true},
+    "hero": {
+      "file": "hero.png", "columns": 2, "rows": 2,
+      "clips": [
+        {"action": "Idle", "direction": "S", "cells": [0, 1, 2, 3], "frameDurationsMs": [3900, 75, 125, 100], "durationMs": 4200, "loop": true}
+      ]
+    },
+    "extraSheets": [
+      {
+        "file": "actions.png", "columns": 8, "rows": 8,
+        "directionColumns": ["E", "SE", "S", "SW", "W", "NW", "N", "NE"],
+        "actionRows": [
+          {"action": "Collect", "durationMs": 1500, "event": "collect"},
+          {"action": "Play", "durationMs": 2400, "event": "play"},
+          {"action": "Rob", "durationMs": 1000, "event": "rob"},
+          {"action": "Hit", "durationMs": 650},
+          {"action": "Boost", "durationMs": 800},
+          {"action": "Finish", "durationMs": 2100, "event": "finish"},
+          {"action": "Victory", "durationMs": 3000},
+          {"action": "Defeat", "durationMs": 2500}
+        ]
+      }
+    ]
+  },
+  "perCat": {
+    "siamese": {
+      "directionCorrections": [{"file": "actions.png", "direction": "NE", "mirrorOf": "NW", "reason": "Generated NE cells faced forwards/left; symmetric point coat permits horizontal reflection of the correct rear three-quarter NW art."}]
+    },
+    "white": {
+      "directionCorrections": [{"file": "actions.png", "direction": "NE", "mirrorOf": "NW", "reason": "Generated NE action cells have inconsistent facing; symmetric white coat permits horizontal reflection of the correct rear three-quarter NW art."}]
+    }
+  },
+  "provenance": {
+    "aiTool": "OpenAI image generation",
+    "author": "AI generated for this project",
+    "sourceMethod": "AI-generated original artwork",
+    "promptRecord": ["artifacts/source-art/cats/generation-record.json", "artifacts/source-art/cats/animation-generation-record.json"],
+    "licenseRecord": "docs/art-licenses/asset-register.csv",
+    "licenseStatus": "source-recorded"
+  }
+}

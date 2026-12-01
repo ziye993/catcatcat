@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { BgmBridge } from './audio/BgmBridge';
 import { PartyInviteHost } from './ui/PartyInviteHost';
 import { Lobby } from './pages/Lobby';
@@ -19,6 +20,8 @@ import { TeamLobby } from './pages/TeamLobby';
 import { LoadGame } from './pages/LoadGame';
 import { GameHome } from './pages/GameHome';
 import { CatLangPage } from './pages/CatLangPage';
+
+const CatArtReview = import.meta.env.DEV ? lazy(() => import('./pages/CatArtReview')) : null;
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const loggedIn = localStorage.getItem('cat_logged_in') === '1';
@@ -46,6 +49,7 @@ export default function App() {
     <>
       <BgmBridge />
       <Routes>
+      {CatArtReview && <Route path="/dev/cat-art-review" element={<Suspense fallback={<p>正在载入猫咪验收场…</p>}><CatArtReview /></Suspense>} />}
       <Route path="/login" element={<Login />} />
       <Route
         path="/"

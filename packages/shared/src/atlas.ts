@@ -36,6 +36,8 @@ export type BuildingFixedAnim = (typeof BUILDING_FIXED_ANIMS)[number];
 
 /** Character tabs that keep their own editor sections. */
 export const CHARACTER_STATE_ANIMS = [
+  'select_background',
+  'select_subject',
   'idle',
   'entrance',
   'land_move',
@@ -105,6 +107,8 @@ export const CHARACTER_FIXED_ANIMS = [
 export type CharacterFixedAnim = (typeof CHARACTER_FIXED_ANIMS)[number];
 
 export const FIXED_ANIM_LABELS: Record<string, string> = {
+  select_background: '选人界面背景',
+  select_subject: '选人界面角色主体',
   idle: '待机动画',
   entrance: '入场动画',
   land_move: '奔跑动画',

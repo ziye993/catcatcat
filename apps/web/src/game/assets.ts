@@ -105,7 +105,6 @@ export function prefetchMapAssets(kinds: string[] = [], bgUrl?: string | null) {
   void loadImage(spawnAssetUrl());
   void loadImage(finishAssetUrl());
   void loadImage(supplyAssetUrl());
-  void loadImage(CAT_WALK_URL);
   for (const k of kinds) {
     const url = decorAssetUrl(k);
     if (url) void loadImage(url);

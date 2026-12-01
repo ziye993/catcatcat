@@ -1,0 +1,49 @@
+{
+  "heroId": "calico",
+  "colorSpace": "sRGB",
+  "source": "master.png",
+  "sourceSha256": "1696d86486ddb863a950f212a8fae940bdf968cd5c7af3b38e166dfcb454179e",
+  "method": "Dominant opaque source colors, quantized RGB bins; reference palette only, no runtime recoloring",
+  "colors": [
+    {
+      "hex": "#fae8d2",
+      "sampleCount": 3186
+    },
+    {
+      "hex": "#eaceb5",
+      "sampleCount": 2795
+    },
+    {
+      "hex": "#463a37",
+      "sampleCount": 2778
+    },
+    {
+      "hex": "#382e2d",
+      "sampleCount": 2014
+    },
+    {
+      "hex": "#ceae95",
+      "sampleCount": 1614
+    },
+    {
+      "hex": "#f1dbc4",
+      "sampleCount": 1334
+    },
+    {
+      "hex": "#e8964d",
+      "sampleCount": 1273
+    },
+    {
+      "hex": "#564743",
+      "sampleCount": 956
+    },
+    {
+      "hex": "#d6bba5",
+      "sampleCount": 910
+    },
+    {
+      "hex": "#cf7431",
+      "sampleCount": 884
+    }
+  ]
+}

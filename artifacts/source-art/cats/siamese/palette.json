@@ -1,0 +1,49 @@
+{
+  "heroId": "siamese",
+  "colorSpace": "sRGB",
+  "source": "master.png",
+  "sourceSha256": "0def510fc8e54f1bf380b53273c73fce7b26cd79637663ddc7dcd9e1eb831a30",
+  "method": "Dominant opaque source colors, quantized RGB bins; reference palette only, no runtime recoloring",
+  "colors": [
+    {
+      "hex": "#efd1b2",
+      "sampleCount": 6789
+    },
+    {
+      "hex": "#d4b193",
+      "sampleCount": 2933
+    },
+    {
+      "hex": "#573323",
+      "sampleCount": 2866
+    },
+    {
+      "hex": "#4b2a1c",
+      "sampleCount": 1939
+    },
+    {
+      "hex": "#724731",
+      "sampleCount": 1735
+    },
+    {
+      "hex": "#643c29",
+      "sampleCount": 1214
+    },
+    {
+      "hex": "#f8e3cb",
+      "sampleCount": 972
+    },
+    {
+      "hex": "#f3dcc4",
+      "sampleCount": 803
+    },
+    {
+      "hex": "#b58b6d",
+      "sampleCount": 725
+    },
+    {
+      "hex": "#96694d",
+      "sampleCount": 678
+    }
+  ]
+}

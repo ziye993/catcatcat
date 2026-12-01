@@ -81,6 +81,23 @@ export async function shareUpload(
   throw lastError instanceof Error ? lastError : new Error('文件上传失败');
 }
 
+export async function shareFetch(publicUrl: string): Promise<Response> {
+  const parsed = new URL(publicUrl);
+  const bases = [config.share.publicBase, config.share.apiBase, config.share.apiFallback].filter(Boolean);
+  let lastError: unknown;
+  for (const base of [...new Set(bases)]) {
+    try {
+      const target = `${base.replace(/\/$/, '')}${parsed.pathname}`;
+      const response = await fetch(target, { signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) throw new Error(`文件读取失败 (${response.status})`);
+      return response;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('文件读取失败');
+}
+
 /** Convert one of our public share URLs back to a path accepted by shareDelete. */
 export function shareRelativePathFromUrl(url: string | null | undefined): string | null {
   if (!url) return null;

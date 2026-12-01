@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, type TargetAndTransition } from 'motion/react';
 import { fetchHeroes, type HeroDto } from '../api';
 import { pickRandomMapId } from '../matchRandom';
+import { HeroPortrait } from './HeroPortrait';
+import { CAT_HERO_IDS, getCatAsset, preloadCatAssets } from '../core/catAssets';
+import './hero-selection.css';
 import {
   heroBgEnter,
   heroBottomEnter,
@@ -16,19 +19,6 @@ type MotionPreset = {
   animate: TargetAndTransition;
   transition?: object;
 };
-
-function isVideoSource(src: string): boolean {
-  return /\.(mp4|webm)(?:$|[?#])/i.test(src);
-}
-
-function LoopingMedia({ src, fallback }: { src: string; fallback: string }) {
-  if (!src) return <img src={fallback} alt="" />;
-  return isVideoSource(src) ? (
-    <video key={src} src={src} autoPlay muted playsInline loop preload="auto" poster={fallback} />
-  ) : (
-    <img key={src} src={src} alt="" />
-  );
-}
 
 function StatBar({ label, value }: { label: string; value: number }) {
   return (
@@ -53,42 +43,35 @@ export function HeroSelect() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const bgVideo = useRef<HTMLVideoElement>(null);
-  const [showIdle, setShowIdle] = useState(false);
+  const selectedAnimationDone = useRef<(() => void) | null>(null);
+  const navigationRevision = useRef(0);
+
+  useEffect(() => () => {
+    navigationRevision.current += 1;
+    selectedAnimationDone.current?.();
+  }, []);
 
   useEffect(() => {
+    let cancelled = false;
     fetchHeroes()
       .then((res) => {
-        setHeroes(res.heroes);
-        setSelectedId((prev) => prev || res.heroes[0]?.id || '');
+        if (cancelled) return;
+        const available = res.heroes.filter((hero) => CAT_HERO_IDS.some((id) => id === hero.id));
+        setHeroes(available);
+        const saved = localStorage.getItem('cat_hero');
+        setSelectedId((prev) => available.find((hero) => hero.id === (prev || saved))?.id || available[0]?.id || '');
+        if (!available.length) setError('猫咪伙伴暂时未就绪，请稍后重试');
+        void preloadCatAssets(available.map((hero) => hero.id), 'hero');
       })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+      .catch((e: Error) => { if (!cancelled) setError(e.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   const selected = useMemo(
     () => heroes.find((h) => h.id === selectedId) ?? heroes[0] ?? null,
     [selectedId, heroes],
   );
-  const entranceUrl = selected?.fixedAnims.entrance || '';
-  const idleUrl = selected?.fixedAnims.idle || '';
-  const posterUrl = selected?.avatar || '';
-
-  useEffect(() => {
-    if (reduced || !entranceUrl) {
-      setShowIdle(true);
-      return;
-    }
-    setShowIdle(false);
-    if (!isVideoSource(entranceUrl)) return;
-    const id = window.requestAnimationFrame(() => {
-      const video = bgVideo.current;
-      if (!video) return;
-      video.currentTime = 0;
-      void video.play().catch(() => setShowIdle(true));
-    });
-    return () => window.cancelAnimationFrame(id);
-  }, [entranceUrl, reduced, selected?.id]);
 
   useEffect(() => {
     if (confirming || loading || !selected) return;
@@ -109,14 +92,32 @@ export function HeroSelect() {
     if (confirming || !selected) return;
     setConfirming(true);
     setError('');
+    const revision = ++navigationRevision.current;
+    const selectedAnimation = reduced ? Promise.resolve() : new Promise<void>((resolve) => {
+      // Complete from the authored clip; a failed image must not trap navigation.
+      const finish = () => {
+        window.clearTimeout(timeout);
+        selectedAnimationDone.current = null;
+        resolve();
+      };
+      const timeout = window.setTimeout(finish, 2200);
+      selectedAnimationDone.current = finish;
+    });
     try {
       localStorage.setItem('cat_hero', selected.id);
       const nick = localStorage.getItem('cat_nick')?.trim() || '小喵';
       const partyMap = localStorage.getItem('cat_party_map');
-      const mapId = partyMap || (await pickRandomMapId());
+      const [mapId] = await Promise.all([
+        partyMap ? Promise.resolve(partyMap) : pickRandomMapId(),
+        selectedAnimation,
+        preloadCatAssets([selected.id], 'game'),
+      ]);
+      if (navigationRevision.current !== revision) return;
       if (partyMap) localStorage.removeItem('cat_party_map');
       navigate(`/match/${mapId}?nick=${encodeURIComponent(nick)}`);
     } catch (e) {
+      selectedAnimationDone.current?.();
+      if (navigationRevision.current !== revision) return;
       setError(e instanceof Error ? e.message : '出发失败');
       setConfirming(false);
       setSeconds(30);
@@ -129,29 +130,16 @@ export function HeroSelect() {
   }
 
   return (
-    <div className="hero-select" data-name="hero-select-screen">
+    <div className="hero-select hero-select--storybook" data-name="hero-select-screen">
       <motion.div className="hero-select__bg" aria-hidden {...enter(heroBgEnter)}>
-        {reduced ? (
-          posterUrl ? <img src={posterUrl} alt="" /> : null
-        ) : showIdle ? (
-          idleUrl ? <LoopingMedia src={idleUrl} fallback={posterUrl} /> : posterUrl ? <img src={posterUrl} alt="" /> : null
-        ) : !isVideoSource(entranceUrl) ? (
-          <img src={entranceUrl || posterUrl} alt="" />
-        ) : (
-          <video
-            key={`${selected?.id ?? 'none'}:${entranceUrl}`}
-            ref={bgVideo}
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            poster={posterUrl}
-            onEnded={() => setShowIdle(true)}
-            onError={() => setShowIdle(true)}
-          >
-            <source src={entranceUrl} type={entranceUrl.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
-          </video>
-        )}
+        <div className="hero-select__default-bg">
+          <span className="hero-select__bokeh hero-select__bokeh--1" />
+          <span className="hero-select__bokeh hero-select__bokeh--2" />
+          <span className="hero-select__bokeh hero-select__bokeh--3" />
+          <span className="hero-select__bokeh hero-select__bokeh--4" />
+          <span className="hero-select__bokeh hero-select__bokeh--5" />
+          <span className="hero-select__bokeh hero-select__bokeh--6" />
+        </div>
       </motion.div>
       <div className="hero-select__veil" aria-hidden />
 
@@ -162,7 +150,10 @@ export function HeroSelect() {
 
       <div className="hero-select__main">
         <div className="hero-select__left">
-          <div className="hero-select__name">
+          {selected && <HeroPortrait key={selected.id} heroId={selected.id}
+            action={confirming ? 'Selected' : 'Idle'} entrance label={`${selected.name}，${selected.breed}`}
+            onComplete={(completed) => { if (completed === 'Selected') selectedAnimationDone.current?.(); }} />}
+          <div className="hero-select__name" aria-live="polite">
             <strong>{selected?.name || (loading ? '加载中…' : '—')}</strong>
             <span>{selected?.breed || ''}</span>
           </div>
@@ -178,17 +169,19 @@ export function HeroSelect() {
                   type="button"
                   className={`hero-grid__item${hero.id === selectedId ? ' is-selected' : ''}`}
                   onClick={() => setSelectedId(hero.id)}
+                  onPointerEnter={() => { void preloadCatAssets([hero.id], 'hero'); }}
+                  onFocus={() => { void preloadCatAssets([hero.id], 'hero'); }}
+                  disabled={confirming}
                   aria-pressed={hero.id === selectedId}
                   {...enter(heroGridItemEnter(i))}
                 >
                   <span className="hero-grid__avatar">
-                    {hero.avatar ? (
-                      <img src={hero.avatar} alt="" width={48} height={48} />
-                    ) : (
-                      <span className="hero-grid__avatar-empty" aria-hidden>
-                        {hero.name.slice(0, 1)}
-                      </span>
-                    )}
+                    <img src={getCatAsset(hero.id).portrait} alt="" width={64} height={64}
+                      onError={(event) => {
+                        if (event.currentTarget.dataset.fallback) return;
+                        event.currentTarget.dataset.fallback = 'true';
+                        event.currentTarget.src = getCatAsset(hero.id).silhouette;
+                      }} />
                   </span>
                   <span>{hero.name}</span>
                 </motion.button>
@@ -218,7 +211,7 @@ export function HeroSelect() {
       <motion.div className="hero-select__bottom" {...enter(heroBottomEnter)}>
         <div className="hero-timer">
           <strong className={seconds <= 3 ? 'is-urgent' : ''}>倒计时 {seconds} 秒</strong>
-          <span>💡 最后3秒时字体变大变红，更醒目，位置不变</span>
+          <span>选一位伙伴，一起出发去小镇吧</span>
         </div>
         {error && (
           <p className="home-error" style={{ position: 'static', transform: 'none' }}>

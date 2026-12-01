@@ -1,7 +1,7 @@
 import { coastPath } from './coastSettings';
 import type { ReactNode } from 'react';
 import { MATERIALS, knotsOf, polygonPath, type TerrainIsland, type TerrainMaterial } from './terrain';
-import { TERRAIN_CONTOURS } from './terrainContours';
+import { TERRAIN_CONTOURS, CONTOUR_TILE_SIZE } from './terrainContours';
 
 const CONTOUR_COLORS: Record<TerrainMaterial, string[]> = {
   grass: ['#a3cd59', '#8dc05c', '#77b363'],
@@ -14,8 +14,8 @@ export function TerrainPaint({ islands, prefix = 'terrain', children }: { island
   return <g>
     <defs>{(Object.keys(MATERIALS) as TerrainMaterial[]).map(material => {
       const palette=MATERIALS[material];
-      return <pattern key={material} id={`${prefix}-${material}`} width="4096" height="3072" patternUnits="userSpaceOnUse">
-        <rect width="4096" height="3072" fill={material === 'grass' ? '#b4d75e' : material === 'sand' ? '#ffde94' : palette.color}/>
+      return <pattern key={material} id={`${prefix}-${material}`} x="0" y="0" width={CONTOUR_TILE_SIZE} height={CONTOUR_TILE_SIZE} patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" overflow="hidden">
+        <rect width={CONTOUR_TILE_SIZE} height={CONTOUR_TILE_SIZE} fill={material === 'grass' ? '#b4d75e' : material === 'sand' ? '#ffde94' : palette.color}/>
         {TERRAIN_CONTOURS.map((d,i)=><path key={i} d={d} fill={CONTOUR_COLORS[material][i]} fillRule="evenodd"/>)}
       </pattern>;
     })}</defs>

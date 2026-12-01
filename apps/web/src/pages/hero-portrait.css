@@ -1,0 +1,86 @@
+.hero-portrait {
+  --hero-ground: 14%;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.hero-portrait__canvas,
+.hero-portrait__fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+}
+
+.hero-portrait__canvas { opacity: 0; }
+.hero-portrait.is-ready .hero-portrait__canvas { opacity: 1; }
+
+.hero-portrait__stage {
+  position: absolute;
+  z-index: 0;
+  left: 18%;
+  width: 64%;
+  bottom: calc(var(--hero-ground) - 7%);
+  height: 16%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(ellipse at 50% 32%, transparent 0 10%, #ad7b3b18 11% 12%, transparent 13% 17%),
+    radial-gradient(ellipse at 50% 32%, #f9e1a1 0 46%, #d9ad66 48% 56%, #95662e 58% 65%, #bb8947 69% 100%);
+  box-shadow: 0 13px 18px -10px #6c694244, inset 0 -8px 9px #69422022;
+  transform: rotate(-2deg);
+}
+
+.hero-portrait__stage::after {
+  content: '';
+  position: absolute;
+  width: 17%;
+  height: 20%;
+  top: 41%;
+  right: 1%;
+  border-radius: 70% 15% 70% 20%;
+  background: #a2b86c;
+  box-shadow: 8px 2px 0 -2px #bfd183, -7px 2px 0 -1px #839953;
+  transform: rotate(-12deg);
+}
+
+.hero-portrait__shadow {
+  position: absolute;
+  z-index: 1;
+  left: 28%;
+  width: 44%;
+  bottom: calc(var(--hero-ground) - 2%);
+  height: 6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #69492055 0%, #78572927 46%, transparent 72%);
+}
+
+.hero-portrait__motes { position: absolute; inset: 0; z-index: 3; }
+.hero-portrait__motes i {
+  position: absolute;
+  left: 17%;
+  top: 44%;
+  width: 5px;
+  height: 8px;
+  border-radius: 70% 30% 65% 25%;
+  background: #f7d280;
+  animation: hero-petal-drift 6s ease-in-out infinite;
+  opacity: .55;
+}
+.hero-portrait__motes i:nth-child(2) { left: 79%; top: 64%; animation-delay: -2.4s; background: #eeb8a1; }
+.hero-portrait__motes i:nth-child(3) { left: 72%; top: 27%; animation-delay: -4.5s; width: 4px; height: 4px; }
+.hero-portrait__motes i:nth-child(4) { left: 23%; top: 69%; animation-delay: -1.2s; background: #c7d68f; }
+
+@keyframes hero-petal-drift {
+  0%, 100% { transform: translate(0, 0) rotate(0); opacity: .25; }
+  50% { transform: translate(9px, -14px) rotate(55deg); opacity: .65; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-portrait__motes { display: none; }
+}

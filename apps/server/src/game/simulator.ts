@@ -17,6 +17,7 @@ import {
 type SimPlayer = {
   id: string;
   nickname: string;
+  heroId: string | null;
   color: string;
   route: Point[];
 };
@@ -422,6 +423,7 @@ export class GameSimulator {
       return {
         playerId: p.id,
         nickname: p.nickname,
+        heroId: p.heroId,
         color: p.color,
         fish: cat.fish,
         finishTime: cat.finishTime,

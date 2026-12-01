@@ -5,6 +5,7 @@ import { getPool } from '../db.js';
 export type MatchRankRow = {
   userId: string | null;
   nickname: string;
+  heroId: string | null;
   avatarUrl: string | null;
   fish: number;
   finishTimeMs: number | null;
@@ -44,7 +45,7 @@ export async function getLatestMatchPlayers(): Promise<{
   if (!matchId) return { matchId: null, rows: [] };
 
   const [rows] = await p.query<RowDataPacket[]>(
-    `SELECT mp.user_id, mp.nickname, mp.fish_final, mp.finish_time_ms, mp.place, mp.points_awarded,
+    `SELECT mp.user_id, mp.nickname, mp.hero_id, mp.fish_final, mp.finish_time_ms, mp.place, mp.points_awarded,
             u.avatar_url
      FROM match_players mp
      LEFT JOIN users u ON u.id = mp.user_id
@@ -60,6 +61,7 @@ export async function getLatestMatchPlayers(): Promise<{
     rows: rows.map((r) => ({
       userId: r.user_id ? String(r.user_id) : null,
       nickname: String(r.nickname),
+      heroId: r.hero_id ? String(r.hero_id) : null,
       avatarUrl: (r.avatar_url as string | null) ?? null,
       fish: Number(r.fish_final ?? 0),
       finishTimeMs: r.finish_time_ms == null ? null : Number(r.finish_time_ms),

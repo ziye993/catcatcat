@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-09-29T08:37:23.955Z",
+  "reviewType": "offline-manifest-atlas-playback",
+  "isBrowserTest": false,
+  "isPerformanceTest": false,
+  "contactSheet": "roster-offline-qa.png",
+  "frameSheet": "orange-motion-frames-offline.png",
+  "sizes": {
+    "hero": 320,
+    "game": [
+      128,
+      64
+    ]
+  },
+  "cats": [
+    {
+      "heroId": "orange",
+      "manifestSha256": "775ceae408c5a86697559b4f392008f8538a0f3a32fea90f9e7431cc72acb7d8",
+      "version": "storybook-v1"
+    }
+  ],
+  "animations": [
+    {
+      "file": "orange-idle-offline.webp",
+      "action": "Idle",
+      "fps": 20,
+      "durationMs": 4200,
+      "pages": 84,
+      "largeSource": "hero",
+      "manifestSha256": "775ceae408c5a86697559b4f392008f8538a0f3a32fea90f9e7431cc72acb7d8"
+    },
+    {
+      "file": "orange-run-offline.webp",
+      "action": "Run",
+      "fps": 20,
+      "durationMs": 800,
+      "pages": 16,
+      "largeSource": "game",
+      "manifestSha256": "775ceae408c5a86697559b4f392008f8538a0f3a32fea90f9e7431cc72acb7d8"
+    },
+    {
+      "file": "orange-collect-offline.webp",
+      "action": "Collect",
+      "fps": 20,
+      "durationMs": 2000,
+      "pages": 40,
+      "largeSource": "game",
+      "manifestSha256": "775ceae408c5a86697559b4f392008f8538a0f3a32fea90f9e7431cc72acb7d8"
+    },
+    {
+      "file": "orange-rob-offline.webp",
+      "action": "Rob",
+      "fps": 20,
+      "durationMs": 1500,
+      "pages": 30,
+      "largeSource": "game",
+      "manifestSha256": "775ceae408c5a86697559b4f392008f8538a0f3a32fea90f9e7431cc72acb7d8"
+    },
+    {
+      "file": "orange-victory-offline.webp",
+      "action": "Victory",
+      "fps": 20,
+      "durationMs": 3000,
+      "pages": 60,
+      "largeSource": "hero",
+      "manifestSha256": "775ceae408c5a86697559b4f392008f8538a0f3a32fea90f9e7431cc72acb7d8"
+    }
+  ]
+}

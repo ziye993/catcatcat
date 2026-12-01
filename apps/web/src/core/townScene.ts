@@ -3,6 +3,7 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
+import { Ray } from '@babylonjs/core/Culling/ray';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 
@@ -30,8 +31,9 @@ import { pointInPolygon } from './islandShape';
 
 export const world = (x: number, y: number, height = 0) => new Vector3((x - MAP_WIDTH / 2) / 100, height, (MAP_HEIGHT / 2 - y) / 100);
 
-export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElement, opts?: { freeOrbit?: boolean }) {
+export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElement, opts?: { freeOrbit?: boolean; showMarkers?: boolean }) {
   const freeOrbit = opts?.freeOrbit === true;
+  const showMarkers = opts?.showMarkers === true;
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2));
   const scene = new Scene(engine);
@@ -258,7 +260,7 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
     buildings.forEach(m => m.dispose()); buildings = []; billboards = [];
     for (const sprite of layout.sprites) {
       const box = spriteBox(sprite);
-      if (isTownPiece(sprite.id) || box.id === "start" || box.id === "finish") continue;
+      if (isTownPiece(sprite.id) || (!showMarkers && (box.id === "start" || box.id === "finish"))) continue;
       const matKey = box.id + (sprite.flip ? ':flip' : '') + (sprite.tint ? `:${sprite.tint}` : '') + (sprite.src ? `:${sprite.src}` : '');
       let mat = materials.get(matKey);
       if (!mat) {
@@ -267,7 +269,8 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
       const mesh = CreatePlane(sprite.uid, { width: box.width / 100, height: box.height / 100 }, scene);
       mesh.material = mat; mesh.isPickable = true;
       mesh.metadata={environmentFrames:sprite.assetAnimated||hasEnvironmentAnimation(box.id),assetId:box.id};
-      const flat = /^(water-|coast|reef|farm-plot|bridge-|pier)/.test(box.id);
+        const flat = /^(water-|coast|reef|farm-plot|bridge-|pier)/.test(box.id);
+        mesh.metadata.occludesCats = !flat;
       if (flat) {
         mesh.rotation.x = Math.PI / 2; mesh.rotation.y = -box.rotate * Math.PI / 180;
         const x = box.x + box.width/2, y = box.y + box.height/2;
@@ -275,7 +278,7 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
       } else {
         mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
         const foot = box.id === 'start' ? .72 : box.id === 'finish' ? .58 : .92;
-        const point = box.id === 'start' ? spriteAnchor(sprite) : box.id === 'finish' ? layoutFinish(layout)
+        const point = box.id === 'start' ? spriteAnchor(sprite) : box.id === 'finish' ? layoutFinish({ sprites: [sprite], rivers: [] })
           : { x: box.x + box.width / 2, y: box.y + box.height * foot };
         const onLand = onTerrain(point.x,point.y);
         const anchor = world(point.x, point.y, onLand ? .025 : -.245);
@@ -354,6 +357,7 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
     limitView();
   };
   const resize = new ResizeObserver(() => { engine.resize(); if (!freeOrbit) reset(); }); resize.observe(canvas); reset();
+  let lastOcclusionUpdate = 0;
   engine.runRenderLoop(() => {
     const now=performance.now();
     if(animated&&!document.hidden)animationTime+=Math.min((now-previousTime)/1000,.1);
@@ -364,12 +368,28 @@ export function createTownScene(canvas: HTMLCanvasElement, overlay: SVGSVGElemen
     const up = camera.getDirection(Vector3.Up());
     for (const billboard of billboards) billboard.mesh.position.copyFrom(billboard.anchor.add(up.scale(billboard.offset)));
     scene.render();
+    const updateOcclusion = now - lastOcclusionUpdate >= 180;
+    if (updateOcclusion) lastOcclusionUpdate = now;
     overlay.querySelectorAll<SVGGElement>('[data-world-x]').forEach(el => {
       const x = Number(el.dataset.worldX), y = Number(el.dataset.worldY);
       const p = project(x, y, .05), above = project(x, y, .55);
-      const scale = Math.max(.1, Math.hypot(p.x - above.x, p.y - above.y) / 50);
+      const projectedScale = Math.hypot(p.x - above.x, p.y - above.y) / 50;
+      const catWidth = Number(el.dataset.catWidth ?? 64);
+      // Keep the billboard legible when the camera zooms out, including the local player.
+      const minimum = el.dataset.catSelf === 'true' ? 48 : 38;
+      const scale = Math.max(minimum / catWidth, projectedScale);
       el.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${scale})`);
       el.style.visibility = p.z < 0 || p.z > 1 ? 'hidden' : 'visible';
+      if (updateOcclusion && el.dataset.catId) {
+        const target = world(x, y, .05).add(up.scale(catWidth * .0045));
+        const ray = Ray.CreateNewFromTo(camera.globalPosition, target);
+        const obstruction = scene.pickWithRay(ray, mesh => mesh.metadata?.occludesCats === true, true);
+        const occluded = Boolean(obstruction?.hit && obstruction.distance < ray.length - .03);
+        el.dataset.catOccluded = String(occluded);
+        el.style.opacity = occluded && el.dataset.catSelf !== 'true' ? '0' : '1';
+        const sprite = el.querySelector<SVGGElement>('[data-cat-sprite]');
+        if (sprite) sprite.style.opacity = occluded ? el.dataset.catSelf === 'true' ? '.42' : '0' : '1';
+      }
     });
     onFrame?.();
   });

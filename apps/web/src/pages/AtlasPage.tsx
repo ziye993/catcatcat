@@ -298,6 +298,7 @@ function AtlasEditor({
   const [saving, setSaving] = useState(false);
   const [section, setSection] = useState<EditorSection>('cover');
   const coverUpload = useAssetUpload(token, entry.id, 'cover', applyUploaded);
+  const modelUpload = useAssetUpload(token, entry.id, 'model', applyUploaded);
   const isCharacter = entry.category === 'character';
   const coverOnly = isAtlasCoverOnly(entry.category);
   const title = isCharacter
@@ -417,6 +418,8 @@ function AtlasEditor({
     : isCharacter
       ? [
           { id: 'cover', label: '🖼️ 封面' },
+          { id: 'select_background', label: '🌅 选人背景' },
+          { id: 'select_subject', label: '🐈 选人主体', warn: !draft.fixedAnims.select_subject },
           { id: 'idle', label: '⏳ 待机动画', warn: !draft.fixedAnims.idle },
           { id: 'entrance', label: '🚪 入场动画', warn: !draft.fixedAnims.entrance },
           { id: 'land_move', label: '🏃 奔跑', warn: !Object.values(draft.facing8Move).some(Boolean) },
@@ -433,8 +436,9 @@ function AtlasEditor({
           { id: 'custom', label: '🎬 自定义动画 (Custom)', warn: draft.customAnims.some((a) => !a.url) },
         ];
 
-  const characterHeroPreview = section === 'cover' || section === 'idle' || section === 'entrance';
-  const showHeroPreview = !isCharacter || characterHeroPreview;
+  if(!coverOnly)navItems.splice(1,0,{id:'model',label:'🧊 模型上传'});
+  const characterHeroPreview = section === 'cover' || section === 'select_background' || section === 'select_subject' || section === 'idle' || section === 'entrance';
+  const showHeroPreview = section!=='model'&&(!isCharacter || characterHeroPreview);
   const preview =
     section === 'cover'
       ? draft.coverUrl
@@ -503,6 +507,18 @@ function AtlasEditor({
           </div>
           {coverOnly ? <p className="atlas-hint">地基与线路仅可更换封面，名称和代码不可改。</p> : null}
 
+          {section==='model'&&<section className="atlas-preview-actions">
+            <h3>模型上传</h3>
+            <p className="atlas-hint">支持 GLB 2.0（内嵌材质与贴图），最大 100MB。上传后立即保存到服务器，不影响封面、八面图或动图。当前仅管理模型资源，暂不在地图中渲染或切换模型。</p>
+            <button type="button" className="atlas-btn-primary" disabled={!token||modelUpload.busy} onClick={()=>modelUpload.inputRef.current?.click()}>{modelUpload.busy?'上传中…':'上传 GLB 模型'}</button>
+            <input ref={modelUpload.inputRef} type="file" accept=".glb,model/gltf-binary" hidden onChange={ev=>void modelUpload.onFile(ev)}/>
+            {!token&&<p>请先登录管理员后上传。</p>}
+            {modelUpload.err&&<p className="atlas-error" role="alert">{modelUpload.err}</p>}
+            {(draft.assetVersions.model??[]).length===0?<p>尚未上传模型</p>:<ul>{draft.assetVersions.model.map((asset,index)=><li key={asset.url}>
+              <a href={asset.url} target="_blank" rel="noreferrer">{asset.filename}</a> · {(asset.size/1024/1024).toFixed(2)} MB · {index===0?'当前模型':'历史版本'}
+              {index>0&&<button type="button" disabled={!token||modelUpload.busy} onClick={()=>void modelUpload.restore(asset.url)}>恢复此版本</button>}
+            </li>)}</ul>}
+          </section>}
           {showHeroPreview ? (
           <div className="atlas-preview-row">
             <div className="atlas-preview-card">
@@ -541,7 +557,7 @@ function AtlasEditor({
                   />
                 </>
               ) : null}
-              {isCharacter && (section === 'idle' || section === 'entrance') ? (
+              {isCharacter && (section === 'select_background' || section === 'select_subject' || section === 'idle' || section === 'entrance') ? (
                 <FixedAnimActions
                   key={section}
                   animKey={section}

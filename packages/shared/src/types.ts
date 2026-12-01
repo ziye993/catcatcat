@@ -175,6 +175,8 @@ export type RoomPhase =
 export type PlayerPublic = {
   id: string;
   nickname: string;
+  /** Selected character identity; never inferred from player color or nickname. */
+  heroId: string | null;
   color: string;
   spawnId: string | null;
   /** 开局前猫爪准备 */
@@ -258,6 +260,8 @@ export type LeaderboardEntry = {
   rank: number;
   playerId: string;
   nickname: string;
+  /** The character used in this match, including custom atlas character IDs. */
+  heroId: string | null;
   color: string;
   fish: number;
   finishTime: number | null;
